@@ -1,0 +1,8 @@
+# g6: 5 jobs, about 13.7 h (written by plan.py)
+s1_wd2.0_lr3e-4 --seed 1 --data_seed 1 --wd 2.0 --lr 3e-4
+s4_wd1.0to0.1_at2000 --seed 4 --data_seed 4 --wd 0.1 --parent seeds/s4_wd1.0/state_step2000.pt
+s2_wd0.1_lr4.8e-3 --seed 2 --data_seed 2 --wd 0.1 --lr 4.8e-3
+s5_wd0.1to1.0_at2000 --seed 5 --data_seed 5 --wd 1.0 --parent seeds/s5_wd0.1/state_step2000.pt
+s2_wd2.0_lr3e-4 --seed 2 --data_seed 2 --wd 2.0 --lr 3e-4
+s1_wd1.0_wsd --seed 1 --data_seed 1 --wd 1.0 --schedule wsd --decay_start 3750 --branch_steps 3750
+s4_wd0.1_lr4.8e-3 --seed 4 --data_seed 4 --wd 0.1 --lr 4.8e-3

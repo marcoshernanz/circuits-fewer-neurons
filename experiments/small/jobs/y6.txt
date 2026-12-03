@@ -1,0 +1,2 @@
+# y6: 90M parameters, lambda 0.1, eta 4.8e-3, seed 2
+d576_s2_wd0.1_lr4.8e-3 --seed 2 --data_seed 2 --wd 0.1 --lr 4.8e-3 --d 576 --layers 9 --heads 9 --kv_heads 3 --ff 1536 --ckpt_steps 50,500,1000,1500,2000,3000,4000,4768

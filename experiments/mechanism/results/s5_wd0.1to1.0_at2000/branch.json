@@ -1,0 +1,7 @@
+{
+ "parent": "/home/ubuntu/parents/seeds/s5_wd0.1/state_step2000.pt",
+ "step": 2000,
+ "parent_wd": 0.1,
+ "wd": 1.0,
+ "int_lr_wd": 0.09772077863929336
+}

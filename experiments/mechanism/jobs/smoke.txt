@@ -1,0 +1,11 @@
+# Smoke test on one instance (bucket prefix mechanism-smoke/, removed afterward). About an hour.
+# 1-2: the same-decay branch of seed 1 at lambda = 1, twice, 100 steps: against the parent's logged losses, and
+#      against each other (run-to-run reproducibility on one GPU)
+t_rep_a --seed 1 --data_seed 1 --wd 1.0 --parent seeds/s1_wd1.0/state_step2000.pt --max_steps 2100 --ckpt_steps 2100
+t_rep_b --seed 1 --data_seed 1 --wd 1.0 --parent seeds/s1_wd1.0/state_step2000.pt --max_steps 2100 --ckpt_steps 2100
+# 3: the switch to lambda = 0.1 from the same state
+t_switch --seed 1 --data_seed 1 --wd 0.1 --parent seeds/s1_wd1.0/state_step2000.pt --max_steps 2100 --ckpt_steps 2100
+# 4: the highest learning rate from scratch, 100 steps: speed, schedule, checkpoints from step 50
+t_grid --seed 1 --data_seed 1 --wd 0.1 --lr 4.8e-3 --max_steps 100 --ckpt_steps 50,100
+# 5: warmup-stable-decay compressed to 100 steps (decay from step 80), with a kept state at step 50
+t_wsd --seed 1 --data_seed 1 --wd 1.0 --schedule wsd --tokens 52428800 --decay_start 80 --ckpt_steps 100 --branch_steps 50 --state_every 25

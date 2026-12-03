@@ -1,0 +1,47 @@
+== The slope by size ==
+three rules, slope over the shared learning rates: 90M -0.66 (-0.86 to -0.47), 153M -0.99 (-1.20 to -0.79), 371M -1.47 (-1.83 to -1.11)
+  371M minus 90M: shared rates -0.81 (-1.15 to -0.47) [12 runs] | all rates of each -0.57 (-0.99 to -0.15) [14 runs]
+  371M minus 153M: shared rates -0.48 (-0.84 to -0.11) [21 runs] | all rates of each -0.36 (-0.77 to +0.05) [27 runs]
+  153M minus 90M: shared rates -0.33 (-0.67 to +0.01) [21 runs] | all rates of each -0.21 (-0.54 to +0.12) [29 runs]
+without gender, slope over the shared learning rates: 90M -0.80 (-0.93 to -0.66), 153M -0.86 (-1.05 to -0.68), 371M -1.14 (-1.38 to -0.91)
+  371M minus 90M: shared rates -0.35 (-0.57 to -0.12) [12 runs] | all rates of each -0.50 (-0.83 to -0.17) [14 runs]
+  371M minus 153M: shared rates -0.28 (-0.60 to +0.04) [21 runs] | all rates of each -0.18 (-0.56 to +0.19) [27 runs]
+  153M minus 90M: shared rates -0.07 (-0.37 to +0.24) [21 runs] | all rates of each -0.32 (-0.62 to -0.02) [29 runs]
+90M: fall between neighboring learning rates 0.0006 to 0.0024 3.06x, 0.0024 to 0.0048 1.23x, 0.0048 to 0.0096 4.03x
+153M: fall between neighboring learning rates 0.0006 to 0.0012 2.01x, 0.0012 to 0.0024 1.57x, 0.0024 to 0.0048 2.67x, 0.0048 to 0.0096 3.03x
+371M: fall between neighboring learning rates 0.0006 to 0.0024 5.33x, 0.0024 to 0.0048 4.38x
+== 371M over 90M ==
+three rules: at 0.0006 2.31x (1.56 to 3.40; 2 and 2 runs) | at 0.0048 0.37x (0.27 to 0.52; 2 and 2 runs)
+without gender: at 0.0006 2.42x (1.24 to 4.70; 2 and 2 runs) | at 0.0048 1.10x (0.63 to 1.89; 2 and 2 runs)
+dn: at 0.0006 2.06x (0.66 to 6.41; 2 and 2 runs) | at 0.0048 2.73x (0.57 to 13.19; 2 and 2 runs)
+gender: at 0.0006 2.10x (1.47 to 3.00; 2 and 2 runs) | at 0.0048 0.04x (0.00 to 1.43; 2 and 2 runs)
+bracket: at 0.0006 2.84x (1.24 to 6.51; 2 and 2 runs) | at 0.0048 0.44x (0.23 to 0.86; 2 and 2 runs)
+== Necessity and sufficiency alone (three rules) ==
+units of the three rules in which necessity is the smaller of the two where the curve first reaches one half: 414 of 420
+90M smaller of the two: ['110', '36.1', '29.3', '7.27'] -0.90 (-1.20 to -0.61)
+90M necessity alone: ['110', '36.1', '29.3', '7.24'] -0.90 (-1.20 to -0.61)
+90M sufficiency alone: ['82.1', '19', '18.3', '4.53'] -0.96 (-1.24 to -0.69)
+153M smaller of the two: ['154', '76.8', '49', '18.4', '6.06'] -1.11 (-1.30 to -0.92)
+153M necessity alone: ['154', '76.7', '48.7', '18.4', '6.06'] -1.11 (-1.30 to -0.92)
+153M sufficiency alone: ['97.2', '37.9', '26.2', '8.89', '3.71'] -1.15 (-1.37 to -0.93)
+371M smaller of the two: ['254', '47.8', '10.9'] -1.47 (-1.83 to -1.11)
+371M necessity alone: ['254', '47.8', '10.9'] -1.47 (-1.83 to -1.11)
+371M sufficiency alone: ['127', '18.4', '4.71'] -1.56 (-1.83 to -1.28)
+lowest height of a rule curve over all runs and prompt sets: 0.954
+tokens per parameter (4,768 steps of 2^19 tokens): 90M 27.8, 153M 16.3, 371M 6.7
+== Agreement at matched loss ==
+wd0.1_lr4.8e-3: count [9.6, 18.7, 21.4, 19.9, 12.8] | mean loss 3.1579
+wd0.1_lr2.4e-3: count [14.7, 21.4, 16.7, 28.6, 48.5] | mean loss 3.1598
+wd1.0_lr1.2e-3: count [13.2, 10.3, 12.0, 11.1, 13.1] | mean loss 3.1604
+wd0.1_lr4.8e-3 over wd1.0_lr1.2e-3: 1.33x (0.87 to 2.02; 5 and 5 runs)
+wd0.1_lr2.4e-3 over wd1.0_lr1.2e-3: 1.98x (1.10 to 3.56; 5 and 5 runs)
+== The public grid, slope on the learning rate with an intercept for each weight decay ==
+height counted as at most one: -0.42 (-0.90 to +0.05) [20 models]
+height as reached: -0.57 (-1.03 to -0.11) [20 models]
+== Optimizer models, slope of the count on tokens within optimizers (bootstrap over optimizers) ==
+all, budgets as labeled (2, 5, 10, 21, 42): -0.24 (-0.39 to -0.11) [48 models]
+all, budgets as multiples (1, 2, 4, 8, 16): -0.27 (-0.43 to -0.12) [48 models]
+Adam family, budgets as labeled (2, 5, 10, 21, 42): -0.39 (-0.55 to -0.26) [30 models]
+Adam family, budgets as multiples (1, 2, 4, 8, 16): -0.43 (-0.60 to -0.28) [30 models]
+matrix family, budgets as labeled (2, 5, 10, 21, 42): -0.01 (-0.11 to +0.11) [18 models]
+matrix family, budgets as multiples (1, 2, 4, 8, 16): -0.02 (-0.12 to +0.12) [18 models]

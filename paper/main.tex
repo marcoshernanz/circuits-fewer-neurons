@@ -1,0 +1,556 @@
+% This file is paper/main.tex of https://github.com/marcoshernanz/circuits-fewer-neurons, where the paths below are.
+% Build: latexmk (settings in .latexmkrc; the PDF is build/main.pdf). Appearance is in preamble.tex.
+% Figures: python paper/make_figures.py (repo root) writes figures/*.pdf from the stored scores under experiments/ and
+% prints the plotted values and the text's numbers on the three-task count. The other numbers are in the tables that the
+% analysis scripts write: experiments/measure/results/measure.md and budget.md, experiments/public/results/public.md,
+% experiments/optimizers/results/optimizers.md, experiments/small/results/small.md, experiments/size/results/size.md,
+% and experiments/edge/results/edge.md. The post hoc numbers that no table holds are printed by
+% python paper/make_numbers.py (stored in paper/numbers.txt), and the overlap of ranking and measuring pairs by
+% python experiments/tasks/overlap.py (stored in experiments/tasks/results/overlap.txt).
+% References: python paper/make_bib.py writes references.bib from the arXiv API.
+\documentclass[11pt, a4paper]{article}
+\input{preamble}
+\usepackage{array}  % ragged columns of fixed width, for the table of criteria
+
+\newcommand{\ci}[2]{($#1$ to $#2$)}  % a 95% interval
+\newcommand{\seclink}[2]{\hyperlink{cite.#1}{#2}}  % a section of a cited work, linked like the citation
+
+\title{Language Model Circuits Use Fewer Neurons at Higher Learning Rates}
+\runningtitle{Circuits Use Fewer Neurons at Higher Learning Rates}
+\author{Marcos Hernanz}
+\contact{marcos@hernanz.io}
+\headnote{\textbf{Technical report}}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+  Circuit sizes are often compared across models of different scales and families. These models also differ in how they were trained, and it is not known how much the training recipe alone changes a circuit's measured size. We train 35 Llama-style models at three sizes, from 90M to 371M parameters, which differ within a size only in the peak learning rate and the seed. For three grammatical rules, we count the fewest attribution-ranked MLP neurons at the deciding token that are both necessary and sufficient for half of the behavior. This neuron count falls roughly in inverse proportion to the learning rate, and faster in our largest models than in our smallest. At 153M parameters, a 16-fold rise in the learning rate cuts it 25-fold, from an average of 154 neurons per rule to 6. There, two learning rates reach the same loss, and the higher one gives a count 2.7 times smaller. When a learned mask ranks the neurons instead, the count still falls 14-fold. Yet at every learning rate, the rules at 153M need about three of the directions that the MLPs write to the residual stream. This suggests that a higher learning rate does not simplify a rule but writes it in fewer neurons. A comparison between sizes can even reverse, since on average, our largest models need more neurons than our smallest at a low learning rate and fewer at a high one. In public models, the count also varies with training length and, in an OLMo-2 grid, with weight decay, whose effect reverses as the learning rate rises. A neuron count compared across models reflects the recipe as well as the behavior, so recipes should be matched or at least reported.
+\end{abstract}
+
+\begin{figure}[!b]
+  \centering
+  \includegraphics[width=0.85\linewidth]{figures/summary.pdf}
+  \caption{Neurons and directions that three grammatical rules need for half of the behavior, by peak learning rate. Left, our models at three sizes with weight decay 0.1, where the 371M model does not train at the highest rate. Solid lines count MLP neurons, and dashed lines count the directions that the MLPs write to the residual stream, both as geometric means over rules and seeds. Faint dots are the neuron counts of single runs. Right, MLP neurons in a public grid of 1.5B-parameter OLMo-2 models (\cref{sec:public}) at four of its weight decays $\lambda$, one model per point, counted to half of the height each rule's curve reaches (\cref{sec:index}).}
+  \label{fig:main}
+\end{figure}
+
+\section{Introduction}
+\label{sec:introduction}
+
+Mechanistic interpretability explains a behavior of a language model by finding its \emph{circuit}, the part of the network that causes the behavior \citep{conmy2023acdc}. Once a circuit is found, one of the first things reported about it is its size, and the sizes of circuits and of other sets of neurons are often compared between checkpoints and between models. Over training, the set of neurons that carries subject-verb agreement shrinks \citep{yao2026emergence}. As models grow, circuits in the Pythia suite have more components~\citep{tigges2024circuits}, OPT models have more dead neurons \citep{voita2024neurons}, and the neurons that different models share become a smaller fraction of all neurons \citep{dravid2026selectivity}. Across families and training methods, one model family is reported to have more concentrated circuits than another \citep{crossfamily2026}, and models trained with sparse weights have circuits about 16 times smaller than circuits pruned from dense models of similar loss \citep{gao2026weightsparse}. These studies count different things, such as attention heads, edges, or neurons. We count MLP neurons, which recent work finds to be about as sparse a basis for circuits as the features of sparse autoencoders \citep{arora2026neuron}.
+
+A comparison of sizes isolates the property being studied only if the two models differ in that property and in little else. In practice, they differ in much more. Each model was trained with its own learning rate, weight decay, amount of data, and optimizer, and model families change these settings as the models get larger. In the Pythia suite, for example, the peak learning rate is about six times lower for the 2.8B-parameter model than for the smallest one \citep{biderman2023pythia}. Beyond a remark that a larger token budget tends to give larger circuits in models with sparse weights \citep{gao2026weightsparse}, we know of no study that measures how much these choices change the size of the circuit for a behavior of a language model. The link between training settings and mechanisms has mostly been studied in small models that grok, where weight decay favors a circuit that generalizes over one that memorizes \citep{nanda2023progress,varma2023grokking}, small changes of hyperparameters can select a different algorithm \citep{zhong2023clock}, and the learning rule changes how many neurons a circuit uses \citep{sager2026grokking}. A recent survey points out that such grokking setups differ from pretraining and that their quantitative conclusions have not been shown to carry over to it directly \mbox{\citep[\seclink{barez2026survey}{Section~10.3.2}]{barez2026survey}}.
+
+In this paper, we measure how much of a circuit's size is set by the training recipe. For each of three grammatical rules, we rank the MLP neurons at the token that decides the rule and count the fewest top-ranked ones that are both necessary and sufficient for half of the behavior, using the measure of \citet{yao2026emergence}. We began with weight decay, the hyperparameter most often linked to sparsity. In our runs, it had no clear effect on this count. It did lower the same measure for subject-verb agreement when weight decays of 0.1 and 1 were compared at one learning rate, but the effect was smaller when each was paired with the learning rate that gave it the best loss. The learning rate, by contrast, changed the count of all three rules. We therefore train 35 Llama-style models with AdamW, at three sizes from 90M to 371M parameters, and change only the peak learning rate. We then apply the same measure to 88 public models that vary the weight decay, the training length, and the optimizer.
+
+At all three sizes, a higher learning rate gives a smaller neuron count (\cref{fig:main}, left). Averaged over the range, each doubling of the learning rate roughly halves the count at 90M and 153M, and more than halves it at 371M. At 153M parameters, the count falls from an average of 154 neurons per rule to 6 as the learning rate grows 16-fold (\cref{sec:lr}). The loss does not explain this, since two learning rates reach the same loss at that size and the count is 2.7 times smaller at the higher one (\cref{sec:loss}). The way we rank the neurons explains some of it, but under our strongest ranking, a learned mask, the count still falls 14-fold (\cref{sec:ranking-results}).
+
+We also count the directions that the MLPs write to the residual stream, which gives a measure that does not depend on the neuron basis, and this count changes little with the learning rate. At 153M parameters, it stays near three at every learning rate. At the other sizes, it stays between about two and six, and its steepest fall, at 371M, is about a ninth as steep as the fall in neurons (\cref{sec:directions-results}). By this measure, models trained at a higher learning rate do not seem to make the rules simpler, but they write them in fewer neurons. The direction count is weaker evidence than the neuron count, because a rule that depends on one binary feature is likely to need few directions in any case.
+
+Other training choices change the neuron count as well, and in a public grid of 1.5B-parameter OLMo-2 models, the effect of weight decay depends on the learning rate. When weight decay is low, the count falls with the learning rate, and when it is high, the count falls and then rises again (\cref{fig:main}, right). The grid has one model for each recipe, and we drew the line between low and high weight decay after seeing the scores. At the grid's default learning rate, weight decays of 0.8 and above make the count about six times smaller than weight decays up to 0.4 do. At the grid's highest learning rate, a weight decay of 1 makes the count about 36 times larger than no weight decay does, though that model also has the worst loss at that learning rate (\cref{sec:wd}). The count also falls with training length in a second public series, and it varies 21-fold across 48 models that differ in optimizer and training length (\cref{sec:recipes}).
+
+Because the count falls faster with the learning rate in our largest models than in our smallest, a comparison between sizes can even reverse. At a low learning rate, our largest model needs more neurons than our smallest, and at a high learning rate, it needs fewer on average over the rules, mostly because of gender (\cref{sec:comparing}). Overall, a neuron count can change by more than a factor of ten with how the model was trained, while a count of directions changes little for these rules. We have not reexamined any published comparison, so we do not claim that a published conclusion is wrong, but in \cref{sec:discussion}, we suggest what to report alongside a neuron count.
+
+\section{Related Work}
+\label{sec:related}
+
+Circuits are found by ablating or patching parts of a model and keeping the parts that carry the behavior \citep{conmy2023acdc,syed2024eap,hanna2024faith}, and benchmarks now compare these methods \citep{mueller2025mib}. Of the studies that compare the sizes of circuits, ours builds most directly on that of \citet{yao2026emergence}, who count the MLP neurons needed for subject-verb agreement during the training of Pythia models \citep{biderman2023pythia} and find that the count shrinks after the behavior is learned and then levels off. Their count also varies between seeds of one recipe, ending between 6 and 58 in nine of ten seeds and at 255 in a seed whose loss spiked late in training. Our neuron count follows theirs, with a different attribution method and other tasks, and \cref{sec:k50} lists the differences. The neuron as a unit of analysis has support of its own. Circuits built from MLP neurons are about as sparse as circuits built from sparse-autoencoder features \citep{arora2026neuron}, a substantial fraction of the active features of transcoders in late layers are aligned with single MLP neurons \citep{shabalin2026disguise}, and in an 8B-parameter model, groups of MLP neurons pass tests of necessity and sufficiency for common computations such as grammatical agreement, within the layers that the groups span \citep{shilov2026communities}.
+
+Four of the other comparisons cited in the introduction count other things or compare different kinds of models. Across model size, \citet{tigges2024circuits} follow circuits made of attention heads and MLP blocks through training in the Pythia suite, and \citet{voita2024neurons} count dead neurons in OPT models \citep{zhang2022opt}. Across kinds of models, \citet{crossfamily2026} attributes the more concentrated circuits of one family to its attention mechanism, while noting that the families also differ in how they were trained, and \citet{gao2026weightsparse} train models with sparse weights in order to get small circuits. The latter note that a larger token budget improves the loss of these models but tends to give larger pruned circuits. None of these studies reports how the size of a circuit changes with the learning rate.
+
+That large steps favor sparse solutions is known, mostly outside language models. Large step sizes bias SGD toward sparse features \citep{andriushchenko2023sgd}, gradient noise pushes it toward subnetworks with vanishing or redundant neurons \citep{chen2023collapse}, and large learning rates give compressible networks with sparse activations, mostly in image classification \citep{barsbey2025large}. \citet{sadrtdinov2024large} find that learned features are sparsest near the learning rates that give the best solutions, and in toy models, a higher learning rate gives more monosemantic neurons at the same loss \citep{jermyn2022monosemanticity}. The sign of our main effect is therefore expected, although in our runs, the count keeps falling past the learning rate with the best loss. This literature does not count the neurons that a behavior causally needs in a language model, and it does not ask what a dependence on the learning rate means for comparing such counts.
+
+Counting neurons only makes sense if the neuron basis is special. The element-wise nonlinearity makes the basis of MLP activations special \citep{bird2025axis}, and adaptive optimizers, which update each coordinate separately, may add a second reason. Adam does depend on the basis, since it trains transformers worse when the parameter space is randomly rotated \citep{zhang2025rotation}. \citet{elhage2023privileged} find a privileged basis even in the residual stream and tentatively attribute it to the per-dimension normalizers of Adam, and \citet{park2025outlier} argue that Muon removes this source of a privileged basis, although in their runs, Muon alone does not prevent outlier features, coordinates whose activations far exceed the rest. \citet{he2024outlier} find that such features are reduced by a smaller learning rate and by nondiagonal preconditioners, and \citet{kaul2025attention} name adaptive optimizers as the main cause of large outlier activations. Across twelve language models, the native axes of the representations align better with other models and with linguistic features than rotated axes do \citep{devarda2026axes}. Even in a special basis, which neurons a model uses can differ between runs. \citet{gurnee2024universal} find that only a few percent of neurons recur across seeds of one recipe, and among possible reasons for redundant neurons, they list weight decay, which gives an incentive to spread a computation out. These works study the basis itself, statistics of activations, or properties of single neurons, where we measure how many units a behavior needs, both in the neuron basis and outside it.
+
+Other studies ask how the way a model is trained changes what is inside it. The closest to ours in design is that of \citet{kulkarni2026geometry}, who train 108 OLMo-style models while varying batch size, weight decay, learning rate, and other choices, and whose findings suggest that the geometry of the unembedding matrix reflects training choices more than performance. Their measure, the effective rank of that matrix, hardly changes with the learning rate. Our neuron count changes by more than a factor of ten, while our direction count, like their effective rank, is nearly flat. \citet{jha2026spectral} find that the optimizer changes the spectral rank of MLP representations, which can differ sharply between models with matched loss. Training length matters as well, since \citet{kim2025entropy} find that a model relies on fewer active memory sources as pretraining goes on.
+
+A study of networks that grok modular addition asks a question close to ours. \citet{sager2026grokking} find that the learning rule, which is the optimizer together with the way credit is assigned to neurons, moves the share of a layer's neurons that the circuit uses between about 60\% and 99\% while the algorithm stays the same. They read this share from the outgoing weights of the neurons, and it changes little over their grid of learning rates and weight decays. In a 30M-parameter language model, they also find that the way weight decay enters the update changes how many MLP units stay in use, over whole layers and not for one behavior. We measure a causal count for single behaviors of pretrained language models.
+
+The public models that we score come from three studies that vary the training recipe. \citet{wen2025fantastic} compare optimizers under equal tuning, \citet{evolm2025} vary the training length, and both released checkpoints that we score. \mbox{\citet{han2026plasticity}} sweep weight decay and learning rate in OLMo-2 models to study how well the models adapt afterward. They find that a higher weight decay lowers the rank of the attention matrices and makes representations more linearly separable, and they do not look at neurons. We reuse OLMo-2 models that one of these authors has published. Crossing the two settings matters because, under AdamW, weight decay acts partly through the effective learning rate \citep{dangelo2024weightdecay}, which is one reason to expect its effect on circuits to depend on the learning rate.
+
+Circuit findings are also known to depend on the analysis and on the seed. A behavior can be implemented by more than one circuit \citep{meloux2025everything}, the circuits that discovery methods return vary strongly with small changes of the data or the settings \citep{meloux2026variance}, and which of two continued trainings of one model, standard or adversarial, gives the smaller circuit in edges can change with the faithfulness threshold \citep{elimadi2026threshold}. Suites of models that differ only in the seed exist to measure the variation between runs \citep{sellam2022multiberts,vanderwal2025polypythias}. The survey of \citet{barez2026survey} asks that findings be stable under changes of seed and small changes in the settings of an analysis, and it proposes a score for this. Most of these works vary the analysis or the seed, where we vary how the model was trained. Among those that vary the training, \citet{szablewski2026lottery} show that how easily interpretability methods find a trained-in behavior depends strongly on how the behavior was trained. Closest to our point about method, a submission under review finds that how well sparse autoencoders reconstruct the activations of a language model depends on the optimizer that trained the model, and it asks that such comparisons report the optimizer and the learning rate \citep{anon2026optimizer}. Another finds that, on a synthetic task, the result of an intervention varies between training runs and with the learning-rate schedule \citep{anon2026readouts}. For the linguistic behavior of language models, modest changes of hyperparameters can alter some published conclusions and reverse the ranking of models \citep{ning2026hyperparameters}. None of these works counts neurons or compares the size of a circuit across pretraining recipes.
+
+\section{Measuring the Size of a Circuit}
+\label{sec:method}
+
+We measure the size of a circuit as \citet{yao2026emergence} do, by ranking the MLP neurons and finding the smallest set of top-ranked neurons that is both necessary and sufficient for half of a behavior. We add two things to their measure. We repeat the count with stronger rankings, to check that it does not change only because the ranking does, and we add a second count that describes the same behavior without reference to neurons.
+
+\subsection{Tasks}
+\label{sec:tasks}
+
+A task is a set of prompt pairs. The two prompts of a pair, the \emph{clean} and the \emph{corrupted} one, differ in a single token, which we call the \emph{source}. Each pair has a \emph{good} next token, which is correct after the clean prompt, and a \emph{bad} one, which is correct after the corrupted prompt. We measure the behavior with the metric $m = \log p(\text{good}) - \log p(\text{bad})$ at the last position. If the model has learned the task, $m$ is positive on a clean prompt and negative on a corrupted one.
+
+\Cref{tab:tasks} lists the tasks. Our claims are about three \emph{rules}, tasks in which one binary feature of the source decides the answer: whether a determiner is singular or plural, the gender of a noun, and the kind of bracket that was opened. The other three tasks are used for contrast. The verb form is a fourth rule, which we set aside for the reason given below. The fact asks for a stored fact with about thirty possible answers, and agreement is subject-verb agreement across a prepositional phrase~\citep{linzen2016assessing}, the task studied by \citet{yao2026emergence}.
+
+\begin{table}[ht]
+  \centering
+  \small
+  \caption{The six tasks, each with an example clean prompt. The corrupted prompt differs from it only in the source token, and the good token is correct after the clean prompt and the bad one after the corrupted prompt. The first three tasks are the rules from which the neuron and direction counts of a model are computed.}
+  \label{tab:tasks}
+  \begin{tabular}{@{}llll@{}}
+    \toprule
+    Task & Clean prompt & Good and bad token & Source \\
+    \midrule
+    Determiner & The teacher saw these old & books, book & this or these, that or those \\
+    Gender & The king said that & he, she & the gendered noun \\
+    Bracket & The data (in Chapter 4 & ), ] & the opening bracket \\
+    \midrule
+    Verb form & The man will never & go, gone & will or has \\
+    Fact & The capital of France is & Paris, Rome & the country \\
+    Agreement & The keys to the cabinet & are, is & the subject \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+We chose the three rules after seeing an earlier set of 153M runs (\cref{sec:ours}). In those runs, the verb form followed the learning rate less regularly than the other three, so we left it out. That earlier set contains 16 of the 21 runs of our main comparison at 153M. The other five runs, and all runs at 90M and 371M, were trained after the choice was made.
+
+Prompts are generated from templates and word lists with a random seed, and we call one such draw a \emph{prompt set}. A prompt set has 1,024 \emph{ranking} pairs, on which we rank neurons and directions, and 512 \emph{measuring} pairs, on which we measure everything we report. Each prompt starts with the beginning-of-sequence token, and we use only words that are single tokens, so the prompt sets of models with different tokenizers differ.
+
+The measuring pairs are not held out from the ranking pairs. Both are drawn independently and with replacement from the same templates, and a template with few distinct pairs gives the same pairs to both. Gender has only 224 distinct pairs, so nearly all of its measuring pairs are also ranking pairs. For the bracket, the verb form, and the fact, the share is 29\% to 47\%, and for the determiner, it is 2\% to 3\%. For agreement as scored in our runs, it is 15\% to 19\%. \citet{yao2026emergence} use disjoint sets. We return to this difference in \cref{sec:limitations}.
+
+One further task, the greater-than task of \citet{hanna2023greater}, which compares two-digit years, is scored by its own script, and \cref{app:reproduction} lists how its scoring differs. It cannot be posed in the tokenizers of the public models. We use it in the two comparisons of \cref{sec:loss}, whose criteria (\cref{app:rules}) were written with it, and in one check in \cref{app:results}. Unless we say otherwise, the count of a model is over the three rules.
+
+\subsection{The Neuron Count}
+\label{sec:k50}
+
+We count the hidden units of the MLPs at the position of the source token, in all layers, and we call these units neurons. In a gated MLP \citep{shazeer2020glu}, a hidden unit is one input to the output projection, and a 153M-parameter model has 24,576 of them at one position.
+
+We first rank the neurons by \emph{attribution}, a first-order estimate of how much the metric falls when a neuron is set to its mean. For neuron $i$, it is the mean over the ranking pairs of $(h_i - \bar{h}_i)\,\partial m / \partial h_i$, where $h_i$ is the activation of the neuron on the clean prompt and $\bar{h}_i$ is its mean activation over the clean and the corrupted ranking prompts. As \citet{yao2026emergence} do, we take the gradient with the activations of the MLP neurons in all other layers held fixed, so that it passes through the residual stream and the attention layers but not through later MLPs. This is attribution patching \citep{syed2024eap,kramar2024atp} with the mean activation as the baseline and with this restricted gradient, and we rank by the signed value, largest first.
+
+For the top $k$ neurons of the ranking, we then measure two causal quantities on the measuring pairs, intervening only at the source position. \emph{Necessity} is the share of the clean metric that is lost when the $k$ neurons are set to their mean activations. \emph{Sufficiency} is the share of the gap between the clean and the corrupted metric that is closed when the $k$ neurons are given their activations from the corrupted prompt. With $m_{\text{abl}}$ and $m_{\text{patch}}$ for the metric under these two interventions,
+\[
+  N(k) = \frac{m_{\text{clean}} - m_{\text{abl}}(k)}{m_{\text{clean}}}, \qquad
+  S(k) = \frac{m_{\text{clean}} - m_{\text{patch}}(k)}{m_{\text{clean}} - m_{\text{corr}}},
+\]
+where each $m$ is a mean over the measuring pairs, and the mean activations are the $\bar{h}_i$ above. We call the smaller of $N(k)$ and $S(k)$, as a function of $k$, the \emph{curve} of a task. The count $k_{50}$ is the smallest $k$ at which the curve reaches one half. We evaluate the curve at the powers of two up to two-thirds of the neurons at the position, add steps of a quarter octave in the octave where it first reaches one half, and interpolate in $\log k$. A curve that does not reach one half on this grid has no $k_{50}$. The definition follows \citet{yao2026emergence}, from whom we differ in three ways. They rank neurons with another attribution method (RelP), they evaluate the curve at the powers of two only, and their ranking and measuring pairs are disjoint (\cref{sec:tasks}). Since the ranking may not be optimal, $k_{50}$ is, up to the interpolation, an upper bound on the size of the smallest set of neurons that carries half of the behavior.
+
+\label{sec:rankings}A count that depends on a ranking can change between models merely because the ranking is worse in some of them than in others. We therefore repeat the count with two stronger rankings. The \emph{single-neuron} ranking takes the top 2,048 neurons by attribution and reorders them by the measured effect of each neuron on its own, the smaller of its necessity and its sufficiency on the first 64 ranking pairs. The \emph{mask} ranking learns a mask over all neurons at the position. The mask is trained to keep necessity and sufficiency above 0.6 with as few neurons as possible, for 300 steps of Adam with the settings in \cref{app:config}, and the neurons are ranked by their mask logits. For a given model, rule, and prompt set, the \emph{best} ranking is the one that gives the smallest count.
+
+\subsection{Directions and Layers}
+\label{sec:directions}
+
+The count $k_{50}$ depends on a choice of basis, but what an MLP adds to the residual stream at the source position is a vector, which can be described without neurons. For each layer, we take the differences between the clean and the corrupted MLP outputs over the ranking pairs and compute the right singular vectors of the matrix whose rows are these differences. Each singular vector of each layer is one unit, which we call a \emph{direction}. To intervene on a direction, we replace the component of the layer's output along it by its mean for necessity and by its value on the corrupted prompt for sufficiency. We rank directions by the same attribution in these coordinates. The count $d_{50}$ is the smallest number of directions at which necessity and sufficiency both reach one half, on a grid like that of $k_{50}$. The count $L_{50}$ is defined in the same way with whole layers as units, evaluated at every number of layers, with the layers ordered by the effect of each layer alone on the measuring pairs.
+
+We report two more quantities. The \emph{ceiling} is the smaller of necessity and sufficiency when everything the MLPs write at the source position is replaced. It shows how much of the behavior passes through the MLPs at that position at all, and a direction count is only informative when the ceiling is well above one half. The second quantity is the same measure when only the top-ranked direction of each layer is replaced, which shows how much of the behavior one direction per layer carries.
+
+\subsection{The Count of a Model}
+\label{sec:index}
+
+A model is included in the analysis of a task only if it has learned the task. Its accuracy, the share of the measuring pairs on which the metric has the correct sign, must be at least 0.85 on both the clean and the corrupted prompts of every prompt set. The threshold is not applied to the greater-than task, whose scorer records no accuracy, or to agreement in our runs, where the accuracy on the clean prompts is at least 0.97 in every run and the accuracy on the corrupted prompts was not recorded. The value of a model on a task is the geometric mean of a count over prompt sets. We use four prompt sets for $k_{50}$ under attribution, and two for the stronger rankings, the direction counts, and the optimizer models of \cref{sec:public}. The \emph{neuron count} of a model is then the geometric mean of these values of $k_{50}$ over the three rules, and its \emph{direction count} is the same mean of $d_{50}$.
+
+In some models, the curve of a task levels off below one, and a count to one half then depends on how high the curve gets as well as on how large the circuit is. For such curves, we define the \emph{half-height count}, the smallest $k$ at which the curve reaches half of its height. The height is the highest value of the curve on the grid, and a height above one is counted as one. The half-height count equals $k_{50}$ whenever the curve reaches one, and for the three rules, the curve reaches at least 0.95 in all of our runs. We use the half-height count for the public grid and the EvoLM series of \cref{sec:public}, whose criteria were written for it, and for the greater-than task. In our own runs, we also use it for the verb form and the fact, a choice that we made after seeing their scores. For the optimizer models, we keep $k_{50}$, because the criteria fixed in advance for them were written for it.
+
+\section{Experimental Setup}
+\label{sec:setup}
+
+\subsection{Our Models}
+\label{sec:ours}
+
+We train decoder-only transformers \citep{vaswani2017attention} in the style of Llama \citep{touvron2023llama2}, with RMSNorm before each block \citep{zhang2019rmsnorm}, rotary position embeddings \citep{su2024roformer}, SwiGLU MLPs \citep{shazeer2020glu}, and grouped-query attention \citep{ainslie2023gqa}. The reference model has 12 layers of width 768 and 153M parameters, of which 75.5M are outside the untied embeddings. A smaller model scales width and depth by 0.75 and has 90M parameters. A larger one scales them by 1.5 and has 371M.
+
+All models are trained on the first 2.5B tokens of the 10B-token sample of FineWeb-Edu \citep{penedo2024fineweb}, tokenized with the GPT-2 tokenizer \citep{radford2019language}, in windows of 1,024 tokens. We use AdamW \citep{loshchilov2019decoupled} with a linear warmup over the first tenth of training and then a cosine decay to a tenth of the peak learning rate. The optimizer settings and the schedule follow the Llama-2 runs of the weight-decay study of \citet{han2026plasticity}, who take them from \citet{evolm2025}, and \cref{app:config} gives the recipe in full.
+
+The main comparison has 35 runs at weight decay 0.1. They differ only in the peak learning rate and the seed, where a seed sets both the initialization and the order of the data. At 153M, we use five peak learning rates from 0.0006 to 0.0096, each twice the one before. We train five seeds at 0.0006, 0.0024, and 0.0048, and three at 0.0012 and 0.0096. At 90M, we use four of these learning rates, all but 0.0012, with two seeds each. At 371M, we use 0.0006, 0.0024, and 0.0048, also with two seeds each, since the model does not train at 0.0096. All 35 runs pass the accuracy threshold of \cref{sec:index} on the three rules, and the 153M runs also pass it on the verb form and the fact. The loss we report for a run is its final loss on held-out text from the training corpus.
+
+We also use an earlier grid of 36 runs at 153M in \cref{sec:wd,sec:limitations}. It combines weight decays from 0.1 to 2 with learning rates from 0.0003 to 0.0048, and it shares 16 runs with the main comparison. At weight decay 1, it covers learning rates from 0.0003 to 0.0024, with five seeds at 0.0006 and five at 0.0012, which is the learning rate with the best loss at that weight decay. This grid, together with 21 further runs that change the weight decay or the schedule during training, is the earlier set of runs on which we chose the three rules (\cref{sec:tasks}).
+
+Models were trained on NVIDIA RTX PRO 6000 Blackwell GPUs. Scores were computed on an Apple M4 in single precision and on NVIDIA L40S and RTX PRO 6000 GPUs in bfloat16. Counts computed both ways agree to within about 7\%.
+
+\subsection{Public Models}
+\label{sec:public}
+
+To see whether the dependence of the neuron count on the learning rate holds beyond our own runs, and to cover training choices that we did not vary, we apply the same scoring code to three public sets of models. We trained none of them. Unless we say otherwise, each recipe has a single model.
+
+The first set, the \emph{public grid}, consists of OLMo-2 models \citep{olmo2025two} with 1.48B parameters, trained on 30B tokens with AdamW and published by an author of the weight-decay study of \citet{han2026plasticity}. It combines five learning rates from 0.0002 to 0.0032 with weight decays of 0, 0.1, 0.6, and 1, and has seven more weight decays at the default learning rate of 0.0004. For all of these models, we read the learning rate and the weight decay from the name of the model. For 17 of them, these match recipes that \citet{han2026plasticity} describe, namely the eleven weight decays at the default learning rate and six more models at learning rates of 0.0002 and 0.0008. The other ten are public without a description.
+
+The second set is the \emph{EvoLM series} \citep{evolm2025}, eleven Llama-style models of 0.5B and 1B parameters trained on 10B to 320B tokens, each with its own full schedule. Two more models, from the weight-decay sweeps of \citet{han2026plasticity}, are meant to repeat the recipe of the shortest run of each size, and we count them with the series, which then has 13 models.
+
+The third set, the \emph{optimizer models}, consists of the 48 checkpoints of the smallest size that \citet{wen2025fantastic} released. These models have 130M parameters outside the embeddings and were trained with eleven optimizers on four or five budgets each, from 1 to 16 times 20 tokens per such parameter. The model cards give these budgets as 2B, 5B, 10B, 21B, and 42B tokens, and we use these values, although the smallest budget is about 2.6B tokens (\cref{app:results} gives the slopes with the exact multiples). Each optimizer was tuned again at each budget up to 21B tokens, and its settings at 42B were extrapolated from those sweeps. \citet{wen2025fantastic} distinguish optimizers that scale each entry of the gradient by a scalar from those that multiply it by matrices, and we group the optimizers along this line. The \emph{Adam family} has seven members (AdamW, NAdamW, Cautious, Mars, Adam-mini, Lion, and Sophia), and the \emph{matrix family} has four (Muon, SOAP, Scion, and Kron). One placement is our own. Sophia, which they list separately as a method that approximates the Hessian, has a diagonal preconditioner, so we place it in the Adam family. SOAP, which they count among the matrix-based optimizers, runs Adam in a rotated basis, so it could be placed in either family.
+
+\subsection{Statistics}
+\label{sec:stats}
+
+Every slope is a least-squares fit of the logarithm of a model's count against the logarithm of its learning rate or of its number of training tokens. In our runs, we fit one slope over the runs of a model size, and in the public sets, the fit has a separate intercept for each weight decay, model size, or optimizer. A difference between the slopes of two model sizes comes from one fit of both, with a slope and an intercept for each size and one residual variance. Ratios are ratios of geometric means. Intervals in parentheses are 95\% intervals from the $t$ distribution. For a ratio, this is Welch's interval on the logarithms of the counts, except for the six pairs of seeds in \cref{sec:wd}, where it is the paired interval. We call an effect \emph{resolved} when its interval excludes zero for a slope or one for a ratio. For the optimizer models, the intervals come instead from a bootstrap over optimizers with 100,000 resamples, and $p$-values come from permuting the family labels of the eleven optimizers.
+
+To limit our freedom in the analysis, we wrote down decision criteria before computing the scores they apply to. We did this for the two comparisons that involve the loss, for the rankings, for the directions, and for each public set, with two partial exceptions that \cref{sec:loss} describes. The criteria for the rankings and the directions are judged on the 21 runs at 153M. We compared the rankings only at that size, and for the directions, we report the other sizes next to them. \Cref{app:rules} lists the main criteria and their outcomes. Analyses not covered by these criteria or by the further ones named in \cref{app:rules} were not fixed in advance, and where a conclusion rests on a choice that we made after seeing the scores, we call it \emph{post hoc}.
+
+\section{Results}
+\label{sec:results}
+
+We first show the effect of the learning rate in our own runs (\cref{sec:lr}) and test two other explanations for it, the loss (\cref{sec:loss}) and the ranking (\cref{sec:ranking-results}). We then look at what changes inside the models (\cref{sec:directions-results,sec:budget}) and at the rest of the recipe, mostly in public models (\cref{sec:wd,sec:recipes}).
+
+\subsection{The Neuron Count Falls with the Learning Rate}
+\label{sec:lr}
+
+\Cref{tab:lr} gives the counts of our models. At 153M parameters, the neuron count falls with every increase of the learning rate, from 154 at a learning rate of 0.0006 to 6.1 at 0.0096, which is 25 times smaller \ci{18}{36}. The slope in logarithms is $-1.11$ \ci{-1.30}{-0.92}. A slope of $-1$ would mean that each doubling of the learning rate halves the count, so this is roughly what happens. The other two sizes, whose runs were all trained after we chose the three rules (\cref{sec:tasks}), show the same pattern, with slopes of $-0.90$ at 90M and $-1.47$ at 371M, both resolved. At 371M, the whole interval of the slope is steeper than $-1$. A slope averages over its range, and the fall is not equally steep everywhere. At every size, the last doubling of the learning rate gives the steepest fall, and at 90M, the count hardly changes between 0.0024 and 0.0048.
+
+\begin{table}[ht]
+  \centering
+  \small
+  \caption{Our models at weight decay 0.1, by peak learning rate. The final loss, in nats per token, is on held-out text from the training corpus, as a mean over seeds. Counts are geometric means over the three rules, the prompt sets, and the seeds, with $k_{50}$ on four prompt sets for neurons, and $d_{50}$ and $L_{50}$ on two for directions and layers. The slope is that of the logarithm of the count on the logarithm of the learning rate over runs, with its 95\% interval. Blank cells are learning rates without a run at that size, except 371M at 0.0096, where the model does not train.}
+  \label{tab:lr}
+  \begin{tabular}{@{}llrrrrrl@{}}
+    \toprule
+    & & \multicolumn{5}{c}{Peak learning rate} & \\
+    \cmidrule(lr){3-7}
+    Size & Quantity & 0.0006 & 0.0012 & 0.0024 & 0.0048 & 0.0096 & Slope \\
+    \midrule
+    90M & Final loss & 3.418 & & 3.297 & 3.298 & 3.309 & \\
+    & Neurons & 110 & & 36 & 29 & 7.3 & $-0.90$ \ci{-1.20}{-0.61} \\
+    & Directions & 2.0 & & 1.8 & 2.7 & 2.5 & $+0.11$ \ci{-0.06}{+0.28} \\
+    & Layers & 1.0 & & 1.0 & 2.0 & 1.9 & $+0.27$ \ci{+0.08}{+0.46} \\
+    \midrule
+    153M & Final loss & 3.265 & 3.194 & 3.160 & 3.158 & 3.185 & \\
+    & Neurons & 154 & 77 & 49 & 18 & 6.1 & $-1.11$ \ci{-1.30}{-0.92} \\
+    & Directions & 3.4 & 3.0 & 3.3 & 3.2 & 2.8 & $-0.04$ \ci{-0.13}{+0.04} \\
+    & Layers & 1.0 & 1.8 & 2.3 & 2.4 & 2.3 & $+0.32$ \ci{+0.22}{+0.43} \\
+    \midrule
+    371M & Final loss & 3.069 & & 2.979 & 2.990 & & \\
+    & Neurons & 254 & & 48 & 11 & & $-1.47$ \ci{-1.83}{-1.11} \\
+    & Directions & 5.7 & & 4.8 & 4.1 & & $-0.16$ \ci{-0.24}{-0.07} \\
+    & Layers & 2.0 & & 2.7 & 3.3 & & $+0.23$ \ci{-0.00}{+0.45} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The fall does not come from a single task. At 153M, each rule falls on its own, with slopes of $-0.85$ for the determiner, $-1.41$ for gender, and $-1.07$ for the bracket (\cref{app:results}), and without any one of the rules, the slope stays resolved at every size. The verb form and the fact, which we use for contrast, fall less, with slopes of $-0.81$ and $-0.31$ in their half-height counts (\cref{tab:tasks-lr} in \cref{app:results}). Their curves level off lower at higher learning rates, and by $k_{50}$, which does not correct for this, the verb form shows no resolved fall and the fact rises (\cref{sec:limitations}).
+
+The fall also holds without the threshold of one half, and it is much larger than the variation between seeds. The area above the curve of \cref{sec:k50}, on a logarithmic axis of $k$ up to 4,096 neurons, is a summary without a threshold, and its slopes are $-0.53$, $-0.73$, and $-0.96$ at the three sizes, all resolved. At 153M, where each recipe has three or five seeds, the seeds of a recipe differ by a factor of 1.3 to 4.0 between their smallest and their largest count, far less than the 25-fold effect of the learning rate.
+
+Whether the fall is faster in larger models was one of the criteria that we wrote before the 90M runs, after we had seen that the slopes at 153M and 371M differ. On the count that includes the greater-than task, the slopes came out in the order of size, but the step from 90M to 153M, the only part of the comparison that does not reuse the 371M runs that prompted it, was not resolved (\cref{app:results}). On the three rules, the comparison is post hoc. Over the three learning rates that all sizes share, the slopes are $-0.66$ at 90M, $-0.99$ at 153M, and $-1.47$ at 371M. The slope at 371M is steeper than the slope at 90M by 0.81 \ci{0.47}{1.15} and steeper than the slope at 153M by 0.48 \ci{0.11}{0.84}, while the slopes at 90M and 153M differ by 0.33 \ci{-0.01}{+0.67}. The difference between 371M and 153M is not robust. Over the full range of each size, it is 0.36 \ci{-0.05}{+0.77}, and without gender, it is 0.28 \ci{-0.04}{+0.60} over the shared learning rates, while the difference between 371M and 90M is still resolved without gender, at 0.35 \ci{0.12}{0.57}. The fall is therefore faster at 371M than at 90M, and the comparison with 153M depends on the range and on gender.
+
+Two differences between the sizes other than size could also produce a steeper slope. All sizes are trained on 2.5B tokens, which is about 28 tokens per parameter at 90M and about 7 at 371M. The 371M model also does not train at 0.0096, so the shared learning rates include its last doubling but not that of the other sizes. Since the last doubling gives the steepest fall at every size, this alone would make the slope at 371M steeper than the others over the shared learning rates. That last doubling cuts the count by a factor of 4.0 at 90M, 3.0 at 153M, and 4.4 at 371M, so over its last doubling, the largest model falls about as fast as the smallest. Over the full range of each size, however, the slope at 371M is still steeper than the slope at 90M, by 0.57 \ci{0.15}{0.99}. Our runs do not separate these explanations from an effect of size.
+
+\subsection{The Loss Does Not Explain the Effect}
+\label{sec:loss}
+
+Below the best learning rate, a model trained with a lower learning rate ends at a higher loss. The neuron count could then be tracking how well a model is trained, and not the learning rate itself. Two comparisons at 153M separate these explanations. In the first, the learning rates 0.0024 and 0.0048 reach the same loss, 3.160 and 3.158 over five seeds each. The count is nevertheless 2.67 times smaller at the higher learning rate \ci{1.60}{4.43}. In the second, the loss gets worse from 0.0048 to 0.0096, by 0.027 nats \ci{0.003}{0.051}, and the count falls by a further factor of 3.03 \ci{1.87}{4.91}. The count therefore follows the learning rate both where the loss is flat and where it gets worse.
+
+For both comparisons, the criterion was that the interval of the factor lies above one, and we wrote it for a count that also included the greater-than task (\cref{sec:tasks}). With that task included, both comparisons meet it, with factors of 2.55 \ci{1.70}{3.84} and 2.43 \ci{1.52}{3.89}. Neither criterion is fully blind. The first was written after eight of its ten runs had been scored, and the second after six of its eight, among them the first run at 0.0096. The runs scored afterward test the criteria blindly. With the greater-than task included, each of the two later runs at 0.0024 is above every run at 0.0048, and each of the two later runs at 0.0096 is below every run at 0.0048.
+
+The result at equal loss is established only at 153M. At the other two sizes, the same two learning rates also end within 0.012 nats of each other, with two seeds each. The count is smaller at the higher learning rate there too, by a factor of 1.23 \ci{0.90}{1.67} at 90M and 4.38 \ci{0.68}{28.22} at 371M, but neither factor is resolved.
+
+\begin{table}[t]
+  \centering
+  \small
+  \caption{The neuron count of our 153M models at weight decay 0.1 under the three rankings of \cref{sec:rankings}, by peak learning rate, on two prompt sets. Means and slopes are as in \cref{tab:lr}, whose neurons row differs from the attribution row here in the number of prompt sets and in the numerical precision of the scoring (\cref{sec:ours}).}
+  \label{tab:rank}
+  \begin{tabular}{@{}lrrrrrl@{}}
+    \toprule
+    & \multicolumn{5}{c}{Peak learning rate} & \\
+    \cmidrule(lr){2-6}
+    Ranking & 0.0006 & 0.0012 & 0.0024 & 0.0048 & 0.0096 & Slope \\
+    \midrule
+    Attribution & 157 & 77 & 50 & 19 & 6.1 & $-1.11$ \ci{-1.30}{-0.92} \\
+    Single-neuron & 102 & 65 & 51 & 19 & 7.4 & $-0.90$ \ci{-1.10}{-0.70} \\
+    Mask & 73 & 46 & 36 & 14 & 5.3 & $-0.89$ \ci{-1.08}{-0.71} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{The Effect Holds Under Stronger Rankings}
+\label{sec:ranking-results}
+
+The count could also fall without any change in the models, if attribution ranked neurons well at high learning rates and poorly at low ones. To check this, \cref{tab:rank} repeats the count at 153M with the three rankings of \cref{sec:rankings}. Our criterion, fixed in advance, was that the ranking does not explain the effect if the best ranking keeps at least half of the slope under attribution, with an interval that excludes zero. The learned mask finds smaller sets than attribution at every learning rate, and it gives the smallest count of the three rankings for every rule, so the best ranking is the mask in 125 of the 126 cases. Its slope is $-0.89$ \ci{-1.08}{-0.71}, and the criterion therefore holds for the neuron count and for each rule on its own.
+
+The ranking does explain part of the effect. Compared with attribution, the mask finds sets 0.46 times as large at the lowest learning rate and 0.86 times as large at the highest. Attribution therefore overstates the fall. With the best ranking, the count falls 14-fold over the range, compared with 26-fold with attribution on the same prompt sets.
+
+\subsection{The Direction Count Changes Little}
+\label{sec:directions-results}
+
+When we count directions instead of neurons, the count hardly changes with the learning rate. At 153M, the direction count is 3.4, 3.0, 3.3, 3.2, and 2.8 at the five learning rates, with a slope of $-0.04$ \ci{-0.13}{+0.04}. We had fixed in advance that a slope of $-0.25$ or steeper would mean that the effect is present in directions too, and the whole interval lies above that value. The other two sizes, which the criterion does not cover, also change little. At 90M, the slope is $+0.11$ \ci{-0.06}{+0.28}, and at 371M, the count goes from 5.7 to 4.1, with a slope of $-0.16$ \ci{-0.24}{-0.07} that is resolved but about a ninth of the slope in neurons.
+
+Unlike the neuron count, the number of layers that a rule needs rises with the learning rate, which we had not predicted. At the lowest learning rate of the 153M model, a single layer is enough, since replacing what the MLP of the first layer writes at the source brings the smaller of necessity and sufficiency to 0.91. At the higher learning rates, the first layer alone reaches only 0.13 to 0.40, and a rule needs about two layers. At 153M and 90M, then, models trained at a higher learning rate spread a rule over more layers, while they write it with fewer neurons and about as many directions. At 371M, the rise in layers is not resolved (\cref{tab:lr}), and in the public grid at weight decays of 0 and 0.1 (\cref{sec:wd}), the number of layers shows no trend, with a slope of $+0.06$ \ci{-0.06}{+0.18}.
+
+The rise in layers suggests another explanation for the fall in neurons, namely that the first layer needs many neurons to write a rule and that the count falls only because the rule moves out of it. This explanation cannot account for most of the fall. From 0.0012 to 0.0096, the number of layers stays near two, while the neuron count falls from 77 to 6.1. Between the two lowest learning rates, the two changes happen together, and there we cannot separate them.
+
+Not every behavior has a small direction count. At 153M, the fact, whose answer is one of about thirty, passes less through the MLPs at the source as the learning rate grows, and its ceiling falls from 1.00 to 0.51. We therefore count its directions to half of the height its curve reaches. This gives 4.4 directions at the lowest learning rate, where the first layer carries everything, and 8 to 17 at the others, more than the average of any rule at that size. The top-ranked direction of each layer carries only 0.1 to 0.2 of a fact, compared with 0.6 to 1.0 of a rule. The fact is not a matched control, however, and for a binary rule, a small count was to be expected (\cref{sec:limitations}).
+
+\subsection{A Fixed Number of Neurons Controls More of a Rule}
+\label{sec:budget}
+
+The neuron count asks how many neurons are needed to reach a fixed share of a rule. Someone who wants to intervene on a model will care more about the reverse question, which is how much of a rule a fixed number of neurons controls. \Cref{fig:curves} shows the full curves. With 16 neurons, the curve at the lowest learning rate is at 0.12 for the determiner, 0.16 for gender, and 0.21 for the bracket. At the highest learning rate, it is at 0.48, 0.71, and 0.62, so the same number of neurons controls several times as much of each rule.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/curves.pdf}
+  \caption{The curve of each rule (\cref{sec:k50}), the smaller of necessity and sufficiency, against the number of attribution-ranked neurons intervened on, in the 153M models at weight decay 0.1 and five peak learning rates. Curves are means over seeds and four prompt sets, and they can rise above one where an intervention overshoots. The dashed line marks one half, so a curve crosses it roughly at the $k_{50}$ of its rule.}
+  \label{fig:curves}
+\end{figure}
+
+The neurons that carry a rule are also stable across prompt sets and specific to the rule. For a given model and rule, the top $k_{50}$ neurons found on two prompt sets have an intersection over union that averages 0.83 to 1.00, depending on the rule and the learning rate. For the determiner, whose prompt sets share almost no pairs, it is 0.86 to 0.92. Two different rules, by contrast, share on average less than 1\% of their neurons at every learning rate, so the smaller sets are not one shared group of strong neurons that every rule uses.
+
+\subsection{The Effect of Weight Decay Depends on the Learning Rate}
+\label{sec:wd}
+
+In our own runs, weight decay has no resolved effect on the three rules. At a learning rate of 0.0006, their counts at weight decay 0.1 are 0.88 to 1.21 times their counts at weight decay 1, and none of these ratios is resolved. At the same learning rate, the higher weight decay lowers the $k_{50}$ of subject-verb agreement, by a factor of 2.67 \ci{1.61}{4.43} over six pairs of seeds, one of them from a pilot (that this factor matches the one in \cref{sec:loss} is a coincidence). This effect depends, however, on the learning rate at which the two weight decays are compared. When each is trained at the learning rate with its best loss, 0.0048 for weight decay 0.1 and 0.0012 for weight decay 1, the two reach the same loss, and the agreement counts differ by a factor of 1.33 \ci{0.87}{2.02}, which is no longer resolved. Even this comparison depends on a near tie in the loss. At weight decay 0.1, the loss at 0.0024 is within 0.002 nats of the loss at 0.0048, and with 0.0024 used instead, the factor is 1.98 \ci{1.10}{3.56}, which is resolved.
+
+The public OLMo-2 grid crosses five learning rates with four weight decays (\cref{tab:grid}). Our criterion, fixed in advance, was a single slope over all 20 models, with an intercept for each weight decay. That slope is not resolved, at $-0.42$ \ci{-0.90}{+0.05}, because the low and the high weight decays behave differently. In a split that we made post hoc, the count at weight decays of 0 and 0.1 falls with the learning rate as it does in our runs, with a slope of $-1.01$ \ci{-1.37}{-0.65} over the ten models (\cref{app:results} gives the slope within each weight decay). At weight decays of 0.6 and 1, the count falls and then rises again, up to 1,064 neurons in the model with the highest learning rate and the highest weight decay. With one model in each cell, the slope within either of these weight decays is not resolved (\cref{app:results}), and the rise stands out only at the two highest learning rates. The loss also gets worse in that corner of the grid, so part of the rise may come from training that has started to fail. Some of it may not. At weight decay 1, the learning rates 0.0004 and 0.0008 reach the same loss, 3.210 and 3.206, and their counts are 58 and 208. A factor of 3.6 between two single models is, however, within the variation between seeds in our 153M runs.
+
+\begin{table}[t]
+  \centering
+  \small
+  \caption{The public grid of 1.5B-parameter OLMo-2 models by weight decay (rows) and peak learning rate (columns), with one model in each cell. The neuron count is the half-height count of \cref{sec:index}, and the loss is in nats per token on 32,768 tokens of WikiText-103 validation text \citep{merity2017pointer}.}
+  \label{tab:grid}
+  \begin{tabular}{@{}llrrrrr@{}}
+    \toprule
+    & & \multicolumn{5}{c}{Peak learning rate} \\
+    \cmidrule(l){3-7}
+    Quantity & Weight decay & 0.0002 & 0.0004 & 0.0008 & 0.0016 & 0.0032 \\
+    \midrule
+    Neurons & 0 & 548 & 316 & 68 & 35 & 29 \\
+    & 0.1 & 591 & 344 & 116 & 46 & 83 \\
+    & 0.6 & 604 & 168 & 100 & 218 & 299 \\
+    & 1 & 380 & 58 & 208 & 225 & 1,064 \\
+    \midrule
+    Loss & 0 & 3.444 & 3.256 & 3.167 & 3.122 & 3.084 \\
+    & 0.1 & 3.424 & 3.244 & 3.155 & 3.106 & 3.086 \\
+    & 0.6 & 3.356 & 3.212 & 3.150 & 3.146 & 3.254 \\
+    & 1 & 3.338 & 3.210 & 3.206 & 3.265 & 3.422 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+In this grid, the effect of weight decay on the count has no fixed sign. We chose the following groups of weight decays after seeing the scores. At the grid's default learning rate of 0.0004, where the grid has seven more weight decays (\cref{app:results}), the count is 290 to 420 for weight decays up to 0.4 and 53 to 58 for weight decays of 0.8 and above, about six times smaller. At a learning rate of 0.0016, by contrast, the two high weight decays give counts six times larger than no weight decay, and at 0.0032, they give counts about 10 and 36 times larger. With one model in each cell, these factors include the variation between seeds, which is 1.3 to 4.0 in our 153M runs. A study that swept weight decay at a single learning rate would conclude that it makes these circuits use fewer neurons, or more, depending on that learning rate.
+
+As in our runs, the direction count is flat where the neuron count falls. For the models at weight decays of 0 and 0.1, it stays between about five and six across the learning rates, with a slope of $+0.03$ \ci{-0.04}{+0.10} over the nine models in which it can be computed.
+
+\subsection{The Count Also Varies with Training Length and Optimizer}
+\label{sec:recipes}
+
+The public models vary two more parts of a recipe, the training length and the optimizer. In the EvoLM series (\cref{fig:recipes}, left), a longer run has the same peak learning rate and more steps, and the count falls with the number of training tokens, with a slope of $-0.53$ \ci{-0.77}{-0.30} over the 13 models, or a count about 1.45 times smaller for each doubling. The peak learning rate alone therefore does not determine the count. Our criterion, fixed in advance, was that length matters at least half as much as the learning rate if the interval of this slope lies below $-0.4$, and it is undecided, since the interval contains that value.
+
+The fall with length is neither steady nor shared by all rules. From 160B to 320B tokens, the count rises again at both sizes, from 43 to 97 and from 43 to 77. Nearly all of the fall comes from gender, while the determiner falls a little and the bracket not at all (\cref{app:results}).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/recipes.pdf}
+  \caption{The neuron count against training tokens in two public sets, on logarithmic axes. Left, the half-height count in the EvoLM series at two model sizes, with open markers for a second run of the shortest recipe. Right, $k_{50}$ in the 48 models of \citet{wen2025fantastic}, grouped into the two families of \cref{sec:public}. Faint dots are single models, and lines are geometric means over the optimizers of a family. Only two optimizers per family have a model at 42B tokens.}
+  \label{fig:recipes}
+\end{figure}
+
+In the optimizer models (\cref{fig:recipes}, right), the optimizer family makes no resolved difference. The matrix family has 0.99 times the count of the Adam family \ci{0.53}{2.18}, an interval that does not rule out that the matrix family needs twice as many neurons. As in the EvoLM series, the count falls with the token budget, with a slope of $-0.24$ \ci{-0.39}{-0.11}, and over optimizers and budgets together, the 48 models range from 25 to 522 neurons.
+
+Close variants of one recipe can also give quite different counts, although with one model per recipe, part of each difference is variation between seeds. Five of the optimizers (AdamW, NAdamW, Cautious, Mars, and Adam-mini) are close variants of Adam, and they share the weight decay and, except for Mars at the smallest budget, the learning rate. At the four budgets where all five have a model, the largest of their counts is 5.6, 2.0, 9.5, and 2.0 times the smallest, and only two of these factors exceed the variation between seeds in our 153M runs, which is 1.3 to 4.0. The EvoLM series gives a second example, since each size has a second run of its shortest recipe, trained separately for the weight-decay study of \citet{han2026plasticity}. The two runs of a size differ in the count by factors of 1.2 and 1.9, and on gender alone by up to 9.5, but their losses also differ, by 0.12 and 0.05 nats, so the second runs may not reproduce the recipe exactly.
+
+The direction count cannot be used in the optimizer models, whose ceiling averages 0.65, compared with 0.90 in our models and 0.88 in the ten grid models at weight decays of 0 and 0.1. In 19 of the 48 models, the direction count of at least one rule is undefined, because its curve does not reach one half on the grid, which ends at 8,192 of the 16,384 directions of these models. Where the ceiling is below 0.6, the direction count runs into the thousands, and where the ceiling is at least 0.8, the direction count averages 3.4.
+
+The ceiling also affects the neuron count of these models, though less. Across the 48 models, the logarithm of the neuron count has a correlation of $-0.47$ with the ceiling. The ceiling cannot produce the fall with the budget, however, because it falls slightly as the token budget grows, which would raise the count and not lower it.
+
+\section{Discussion}
+\label{sec:discussion}
+
+\subsection{What Might Concentrate a Feature}
+\label{sec:account}
+
+We did not test a mechanism, and what follows is an interpretation of the results. A feature that occupies a few directions of the residual stream can be written in two ways: by many neurons that each contribute a little of it, or by a few neurons that contribute most of it. On the training data, both give the same input to the layers that read the residual stream, so the loss does not tell them apart. This freedom would explain how the neuron count can change 25-fold while the direction count stays where it is, and how the neuron count can differ between models at the same loss.
+
+Whatever decides between the two ways has to act on single neurons. The element-wise activation function makes the neuron basis special \citep{bird2025axis}, and the per-coordinate steps of Adam may do so as well, since \citet{elhage2023privileged} tentatively name them as the cause of a privileged basis in the residual stream. In simpler settings, large steps and the noise they bring are known to leave networks with fewer active or independent units \citep{andriushchenko2023sgd,chen2023collapse}, and in transformers trained with Adam, a higher learning rate gives stronger outlier features \mbox{\citep{he2024outlier}}. Our interpretation is that large steps concentrate each feature onto the neurons that already carry most of it.
+
+Some of our observations fit this interpretation. The count keeps falling past the best learning rate, where nothing is gained in loss, as expected if the steps themselves, and not a better fit, did the concentrating. Any two rules also share almost no neurons, which fits a process that concentrates each feature separately. The fact fits less well. Its $k_{50}$ rises with the learning rate, but only because its curve levels off lower at higher learning rates, where less of it passes through the MLPs at the source. Its half-height count falls, but about a quarter as fast as the rules' counts (\cref{sec:lr}).
+
+The comparison of optimizer families that we fixed in advance does not support a role for the per-coordinate steps. If per-coordinate steps were what concentrates a feature, the matrix family should need more neurons than the Adam family, but the matrix family's count is 0.99 times as large (\cref{sec:recipes}). In networks that grok modular addition, Adam, Muon, and Shampoo likewise all give circuits that use 60\% of a layer's neurons or fewer \citep{sager2026grokking}. A post hoc pattern in the optimizer models is more favorable. The count falls with the token budget in the Adam family, with a slope of $-0.39$ \ci{-0.55}{-0.26}, and it shows no fall in the matrix family, where the slope is $-0.01$ \ci{-0.11}{+0.11}. A permutation test of the difference gives $p = 0.015$. We report this only as a lead, because the contrast was not among our criteria, the models have one seed each, the matrix family has only four optimizers, and the families differ in more than the kind of update.
+
+\subsection{Comparing Circuits Across Models}
+\label{sec:comparing}
+
+Which of our three model sizes has the largest neuron count depends on the learning rate. At a learning rate of 0.0006, the neuron count grows with size, from 110 at 90M to 154 at 153M and 254 at 371M. At 0.0048, it shrinks with size, from 29 to 18 to 11. The reversal is in the number of neurons. As a share of the neurons at the position, which are four times as many at 371M as at 90M, the largest model needs the smallest share at both learning rates. At the low learning rate, the largest model has 2.31 times the count of the smallest \ci{1.56}{3.40}, and at the high one, 0.37 times \ci{0.27}{0.52}. Both ratios rest on two seeds of each size, and the comparison is post hoc. The reversal is also not in every rule. The determiner has the larger count at 371M at both learning rates, although neither ratio is resolved, and without gender, the two sizes have about the same count at 0.0048, with a ratio of 1.10 \ci{0.63}{1.89}.
+
+Nor is there an obvious learning rate at which to compare the sizes. If each size is compared at the learning rate with its best loss, the counts are 36 at 90M, 18 at 153M, and 48 at 371M, in no order of size. The best loss does not even pick out one count, since at every size, the learning rate with the second-best loss is within 0.012 nats of it, with a count that differs by a factor of 1.2 to 4.4. A single fixed learning rate is not the same treatment at every size either, since the largest model does not train at 0.0096. We have not tried the largest stable learning rate at each size.
+
+Published model families often lower the peak learning rate as the models grow. That of Pythia falls from 0.001 at 70M parameters to 0.00016 at 2.8B \citep{biderman2023pythia}, and that of OPT from 0.0006 at 125M to 0.00008 at 66B \citep{zhang2022opt}, so a neuron count compared along such a family follows size and learning rate together. For example, \citet{tigges2024circuits} find more components in the circuits of the larger Pythia models, which were also trained at the lower learning rates. Their circuits are made of attention heads and MLP blocks, not neurons, and we have reexamined neither their comparison nor any other, so we do not claim that any published conclusion would change. A similar confound can arise in two other comparisons. Between two model families, the recipe differs along with the architecture, as \citet{crossfamily2026} notes of that comparison, and between a model trained in a new way and a conventionally trained baseline, the learning rate of the baseline is part of the result.
+
+We suggest three practices for reporting a neuron count, in the spirit of similar proposals for sparse autoencoders \citep{anon2026optimizer} and for circuit discovery \citep{meloux2026variance}. First, the count should be reported with the recipe, with at least the peak learning rate, the weight decay, the number of training tokens, and the optimizer. Second, counts should be compared across models only where the recipe is matched or deliberately varied, and over several seeds, since seeds of one recipe differ by a factor of up to 4.0 here, and by about ten in \citet{yao2026emergence}, even among the seeds without a loss spike. Third, a neuron count is easier to interpret next to a count in a basis that does not depend on neurons, where the ceiling is high enough for such a count to be trusted. To summarize how much a count depends on the recipe, one can use the score that \citet[\seclink{barez2026survey}{Section~7.5.2}]{barez2026survey} propose for the sensitivity of a finding to the settings of an analysis, which is the range of the finding divided by its mean. Over our five learning rates at 153M, it is 2.4 for neurons and 0.19 for directions.
+
+\subsection{Limitations}
+\label{sec:limitations}
+
+Our controlled result is for models of 90M to 371M parameters with one architecture, the AdamW optimizer, and 2.5B training tokens. We count MLP neurons at a single position and make no claim about attention heads or other positions. The public models extend the measurement to 1.5B parameters and to other recipes, but they have a single model per recipe, and for the public grid, we read the recipe from the names of the models, ten of which have no published description. The three sizes also differ in tokens per parameter (\cref{sec:lr}). In our runs, a higher peak learning rate also means a higher learning rate summed over training and a higher one at its end, and we do not separate these. It also means a stronger decay of the weights at each step, since AdamW multiplies the weight decay by the learning rate, but this is unlikely to be what lowers the count. In the earlier grid, weight decay 1 at a learning rate of 0.0006 decays the weights more at each step than weight decay 0.1 does at 0.0048, and yet the three rules have about the counts that they have at weight decay 0.1 and the same learning rate (\cref{sec:wd}).
+
+Our claim is about the three rules that we chose in \cref{sec:tasks}, each of which depends on one binary feature, and it holds less well for the other behaviors we measured. The half-height counts of the verb form and the fact fall with slopes of $-0.81$ and $-0.31$. By $k_{50}$, the slope of the verb form is not resolved, at $-0.44$ \ci{-0.91}{+0.04}, and the fact rises (\cref{tab:tasks-lr} in \cref{app:results}). Subject-verb agreement across a prepositional phrase falls with the learning rate in the earlier grid of \cref{sec:ours}, with a slope of $-1.03$ \ci{-1.33}{-0.73} in a fit that also includes the weight decay, but there the final loss accounts for most of the fall, and in the public grid, this task shows no resolved trend.
+
+Every count we report is an upper bound. The learned mask finds smaller sets than attribution does, and a better search could find smaller sets still, possibly more so at some learning rates than at others. We probed this for gender at the lowest learning rate, where the counts are largest, with one prompt set in a pilot model outside the 35 runs, and found no set smaller than the mask's 95 neurons. Training the mask three times longer gives the same count, and a mask restricted to the first layer, which carries the rule alone at this learning rate, needs 104.
+
+Three choices in the scoring could bias the counts. First, the measuring pairs are not held out from the ranking pairs (\cref{sec:tasks}), so a ranking is partly tested on the pairs on which it was made, and the learned mask is partly tested on the pairs on which it was trained. All our models are scored on the same prompt sets, so the overlap is the same at every learning rate, but a ranking could still fit its pairs more closely in some models than in others. For gender, the overlap is nearly complete. For the determiner, it is 2\% to 3\%, and on the two prompt sets of the stronger rankings, the determiner alone falls with a slope of $-0.86$ under attribution and $-0.70$ \ci{-0.86}{-0.55} under the mask, so the fall does not need the overlap. We have not rescored gender and the bracket with disjoint pairs, so how much of their steeper fall depends on the overlap is open. Second, the attribution gradient leaves out the paths through later MLPs (\cref{sec:k50}), which can make the attribution ranking worse in some models than in others. The mask is trained with the full gradient, and the effect holds under it (\cref{sec:ranking-results}). Third, the count is set almost entirely by necessity, and so by ablation to the mean. In 414 of the 420 curves of the three rules in our runs, necessity is the smaller of the two measures where the curve first reaches one half. A count to one half of sufficiency alone, whose intervention uses no mean, falls with slopes of $-0.96$, $-1.15$, and $-1.56$ at the three sizes, so the fall does not come from ablating to the mean. We computed this check after seeing the results.
+
+The direction count is the weaker evidence, for three reasons. First, a rule that depends on one binary feature can be carried by few directions. A small count was therefore likely at every learning rate, and our criterion on directions was a weak test. Second, replacing what an early layer writes also changes what later layers compute, so a first-layer direction is credited with everything that follows from it. Third, interventions on subspaces can mislead about what a model uses \citep{makelov2024illusion}. The direction count shows that few units can describe a rule at every learning rate, not that the models compute it in the same way.
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+We set out to measure how much of a circuit's size is decided by the way a model was trained, and for MLP neurons, we found that it is a large part. In models of 90M to 371M parameters, the number of neurons that our three grammatical rules need falls roughly in inverse proportion to the peak learning rate, and faster at 371M than at 90M. At 153M parameters, this fall persists between models that reach the same loss and under all three rankings of the neurons, while the number of residual-stream directions that the same rules need stays near three on average. Because the fall is faster in our largest models than in our smallest, which of our three sizes has the largest count depends on the learning rate at which they are compared, although at the higher of the two learning rates that we compared, the order rests mostly on one rule. Public models, with one model per recipe, suggest that the rest of the recipe matters as well. The count falls with training length, mostly through one rule, and in an OLMo-2 grid, the effect of weight decay changes sign with the learning rate. A neuron count therefore reflects the training recipe as well as the behavior, and to compare such counts across models, the recipes need to be matched, or at least reported.
+
+The mechanism behind the lower neuron counts at higher learning rates remains open. We do not know whether the per-coordinate update is responsible, or whether it is the peak learning rate or its sum over training that matters. If large steps write features in fewer neurons, models trained with large steps may be easier to describe at the level of neurons.
+
+\bibliography{references}
+
+\appendix
+
+\section{Configuration}
+\label{app:config}
+
+\Cref{tab:config,tab:recipe} complete the description of our models in \cref{sec:ours}, with the three model sizes and the training recipe that they share. Weight decay is the decoupled coefficient of AdamW, and it is applied to every weight matrix, including the embeddings, but to no normalization gain.
+
+\begin{table}[ht]
+  \centering
+  \small
+  \caption{The three model sizes.}
+  \label{tab:config}
+  \begin{tabular}{@{}lrrr@{}}
+    \toprule
+    & 90M & 153M & 371M \\
+    \midrule
+    Layers & 9 & 12 & 18 \\
+    Width & 576 & 768 & 1,152 \\
+    Attention heads & 9 & 12 & 18 \\
+    Key-value heads & 3 & 4 & 6 \\
+    MLP hidden width & 1,536 & 2,048 & 3,072 \\
+    MLP neurons at a position & 13,824 & 24,576 & 55,296 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[ht]
+  \centering
+  \small
+  \caption{The training recipe the three sizes share.}
+  \label{tab:recipe}
+  \begin{tabular}{@{}ll@{}}
+    \toprule
+    Vocabulary & 50,257 tokens in 50,304 embedding rows, input and output embeddings untied \\
+    Optimizer & AdamW, $\beta = (0.9, 0.95)$, $\epsilon = 10^{-8}$ \\
+    Schedule & linear warmup for 10\% of the steps, cosine decay to 10\% of the peak \\
+    Batch & $2^{19}$ tokens, 512 windows of 1,024 \\
+    Steps & 4,768, which is 2.5B tokens \\
+    Gradient clipping & norm 1 \\
+    Weight decay & 0.1 in the main comparison \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The mask of \cref{sec:rankings} has one logit for each neuron at the position, initialized at 3. It is trained for 300 steps of Adam with a learning rate of 0.1 on batches of 128 ranking pairs. At each step, a binary mask is sampled from the sigmoids of the logits, the neurons that it selects are intervened on, and the gradient reaches the logits through a straight-through estimator. The loss is the logarithm of the sum of the mask probabilities, plus ten times the shortfall of necessity and of sufficiency below 0.6. These settings were the first that we tried. We checked them on two pilot checkpoints and on one of the 35 runs before the scoring, and we did not tune them.
+
+The public models have other shapes. The OLMo-2 models have 16 layers of width 2,048 with 8,192 neurons in each MLP, the EvoLM models have 20 layers with 3,216 neurons in each MLP at 0.5B and 22 layers with 4,896 at 1B, and the optimizer models have 32 layers of width 512 with 2,048 neurons in each MLP. In OLMo-2, the output of each MLP is normalized before it is added to the residual stream, and we take the directions and the ceiling on the output before this normalization.
+
+\section{Criteria Fixed in Advance}
+\label{app:rules}
+
+\Cref{tab:rules} lists the main decision criteria of \cref{sec:stats} together with their outcomes. We wrote the criteria down before computing the scores they apply to, except for the two criteria on the loss, which were written after most of their runs had been scored (\cref{sec:loss}). The files named in \cref{app:reproduction} contain the full wording of each criterion, the predictions that were made with it, and how those predictions turned out, as well as further criteria on the slopes at 90M and 371M and on the comparisons of weight decay in our runs. The criteria for the optimizer models were written after a pilot on four of the 48 models, and we do not use the pilot's scores.
+
+\begin{table}[ht]
+  \centering
+  \small
+  \caption{The main criteria and their outcomes. The first four rows are on our 153M models and the last four on the public sets of \cref{sec:public}. A slope is that of the logarithm of the count on the logarithm of the named quantity. The first two rows are on the count that includes the greater-than task (\cref{sec:loss}).}
+  \label{tab:rules}
+  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{6.4cm}>{\raggedright\arraybackslash}p{5.8cm}@{}}
+    \toprule
+    Question & Criterion & Outcome \\
+    \midrule
+    Equal loss & If the losses at 0.0024 and 0.0048 differ by less than 0.005 nats, the ratio of the counts has its interval above one. & Holds, 2.55 \ci{1.70}{3.84}. \\
+    Past the best learning rate & If the loss is worse at 0.0096 than at 0.0048, the ratio of the counts has its interval above one. & Holds, 2.43 \ci{1.52}{3.89}. \\
+    Ranking & The slope under the best ranking is at least half the slope under attribution, and its interval excludes zero. & Holds, $-0.89$ against $-1.11$. \\
+    Directions & The fall is in directions too if the slope is $-0.25$ or steeper and its interval excludes zero, and in neurons only if its interval lies above $-0.25$. & Neurons only, $-0.04$ \ci{-0.13}{+0.04}. \\
+    Public grid & One slope on the learning rate over 20 models, with an intercept for each weight decay, has an interval below zero. The fall is absent if the interval contains zero but not $-0.67$, our flattest slope on the count with the greater-than task (\cref{app:results}). & Undecided, $-0.42$ \ci{-0.90}{+0.05}. \\
+    Training length & Length counts at least half as much as the learning rate if the interval of the slope on tokens lies below $-0.4$, and less than half if it lies above. & Undecided, $-0.53$ \ci{-0.77}{-0.30}. \\
+    Optimizer family & The families differ if one family's count is at least twice the other's with $p < 0.05$, and do not if the interval of the ratio lies within a factor of two. & Undecided, 0.99 times \ci{0.53}{2.18}, $p = 0.99$. \\
+    Token budget & The slope on tokens across optimizers has an interval below zero. & Holds, $-0.24$ \ci{-0.39}{-0.11}. \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Additional Results}
+\label{app:results}
+
+\Cref{tab:tasks-lr} gives each task at 153M, \cref{tab:length} the EvoLM series, and \cref{tab:optimizers} the optimizer models.
+
+On the count that adds the greater-than task to the three rules (\cref{sec:loss}), the slope over the three learning rates that all sizes share is $-0.67$ at 90M, $-0.98$ at 153M, and $-1.38$ at 371M. Our criterion on whether the fall is faster in larger models (\cref{sec:lr}) was written for this count. In one fit of the three sizes, the slope steepens by 0.24 for each doubling of the parameters outside the embeddings, with an interval that excludes zero, although, as the plan for this criterion noted, this part of the criterion would pass about half the time even if the slopes at 90M and 153M were equal, because of the 371M runs. The slopes at 90M and 153M, over the four learning rates that these two sizes share, differ by 0.16 \ci{-0.08}{+0.40}, which is not resolved.
+
+Several numbers add detail to \cref{sec:wd}. In the public grid at the default learning rate of 0.0004, the weight decays from 0 to 1 in steps of 0.1 give 316, 344, 422, 355, 293, 188, 168, 90, 55, 53, and 58 neurons. Within each weight decay of \cref{tab:grid}, the slope on the learning rate is $-1.16$ \ci{-1.74}{-0.59} at 0, $-0.86$ \ci{-1.62}{-0.09} at 0.1, $-0.16$ \ci{-1.25}{+0.92} at 0.6, and $+0.49$ \ci{-1.03}{+2.01} at 1. Each of these slopes rests on five models and depends on how the count is taken. With $k_{50}$ on two prompt sets, the slope at weight decay 0.1 is $-0.71$ \ci{-1.77}{+0.36}. The outcome of the criterion on the public grid (\cref{tab:rules}) depends on the cap of the height at one (\cref{sec:index}), which was part of the criterion. Without the cap, the slope over the 20 models is $-0.57$ \ci{-1.03}{-0.11}, and the criterion would hold.
+
+For the optimizer models, the fits of \cref{sec:recipes} use the token budgets as the model cards give them (\cref{sec:public}). With the budgets as exact multiples of the smallest, the slope on tokens is $-0.27$ \ci{-0.43}{-0.12} over the 48 models, $-0.43$ \ci{-0.60}{-0.28} in the Adam family, and $-0.02$ \ci{-0.12}{+0.12} in the matrix family, so no conclusion changes.
+
+\begin{table}[ht]
+  \centering
+  \small
+  \caption{The count $k_{50}$ of each task in the 153M models at weight decay 0.1, by peak learning rate, as geometric means over seeds and four prompt sets, with slopes as in \cref{tab:lr}. The curves of the verb form and the fact level off below one, so for these two tasks, the table also gives the half-height count and the height that the curve reaches. This height is that of the neuron curve, not the ceiling of \cref{sec:directions}. At 0.0048, the curve of the verb form does not reach one half in one of the five runs, on any prompt set, and that run is left out of the cell and of the slope.}
+  \label{tab:tasks-lr}
+  \begin{tabular}{@{}lrrrrrl@{}}
+    \toprule
+    & \multicolumn{5}{c}{Peak learning rate} & \\
+    \cmidrule(lr){2-6}
+    Task & 0.0006 & 0.0012 & 0.0024 & 0.0048 & 0.0096 & Slope \\
+    \midrule
+    Determiner & 216 & 128 & 77 & 46 & 17 & $-0.85$ \ci{-1.01}{-0.70} \\
+    Gender & 150 & 54 & 46 & 9.6 & 2.4 & $-1.41$ \ci{-1.74}{-1.08} \\
+    Bracket & 113 & 66 & 33 & 14 & 5.6 & $-1.07$ \ci{-1.33}{-0.81} \\
+    \midrule
+    Verb form, $k_{50}$ & 573 & 502 & 1,110 & 188 & 183 & $-0.44$ \ci{-0.91}{+0.04} \\
+    \quad half-height count & 568 & 286 & 268 & 119 & 49 & $-0.81$ \ci{-1.08}{-0.55} \\
+    \quad height reached & 1.00 & 0.86 & 0.76 & 0.81 & 0.80 & \\
+    Fact, $k_{50}$ & 583 & 749 & 1,430 & 1,250 & 1,850 & $+0.41$ \ci{+0.29}{+0.52} \\
+    \quad half-height count & 580 & 582 & 547 & 359 & 232 & $-0.31$ \ci{-0.41}{-0.20} \\
+    \quad height reached & 1.00 & 0.90 & 0.74 & 0.72 & 0.63 & \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[ht]
+  \centering
+  \small
+  \caption{The half-height count (\cref{sec:index}) in the EvoLM series by model size and training tokens in billions, with one model in each cell. The second runs, trained separately for the study of \citet{han2026plasticity}, are meant to repeat the recipe of the shortest run of each size (\cref{sec:public}).}
+  \label{tab:length}
+  \begin{tabular}{@{}lrrrrrr@{}}
+    \toprule
+    & \multicolumn{6}{c}{Training tokens (billions)} \\
+    \cmidrule(l){2-7}
+    Size & 10 & 20 & 40 & 80 & 160 & 320 \\
+    \midrule
+    0.5B & 355 & 343 & 286 & 155 & 43 & 97 \\
+    0.5B, second run & 288 & & & & & \\
+    1B & & 192 & 212 & 94 & 43 & 77 \\
+    1B, second run & & 373 & & & & \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The slopes for each rule show where the fall with training length in \cref{sec:recipes} comes from. Over the EvoLM series, the slope on tokens is $-1.50$ \ci{-2.08}{-0.93} for gender, $-0.23$ \ci{-0.43}{-0.03} for the determiner, and $+0.14$ \ci{-0.12}{+0.40} for the bracket. In the optimizer models, the slopes are $-0.59$ \ci{-0.96}{-0.28}, $-0.24$ \ci{-0.37}{-0.12}, and $+0.11$ \ci{-0.10}{+0.28}, in the same order.
+
+\begin{table}[ht]
+  \centering
+  \small
+  \caption{The neuron count ($k_{50}$) of the 48 optimizer models of \cref{sec:public} by training tokens in billions, on two prompt sets, with one model in each cell. Blank cells are budgets at which an optimizer has no model.}
+  \label{tab:optimizers}
+  \begin{tabular}{@{}llrrrrr@{}}
+    \toprule
+    & & \multicolumn{5}{c}{Training tokens (billions)} \\
+    \cmidrule(l){3-7}
+    Family & Optimizer & 2 & 5 & 10 & 21 & 42 \\
+    \midrule
+    Adam & AdamW & 181 & 98 & 50 & 79 & 60 \\
+    & NAdamW & 58 & 63 & 38 & 40 & 25 \\
+    & Cautious & 172 & 66 & 101 & 40 & \\
+    & Mars & 116 & 67 & 363 & 67 & \\
+    & Adam-mini & 326 & 128 & 192 & 67 & \\
+    & Lion & 194 & 40 & 139 & 39 & \\
+    & Sophia & 232 & 190 & 152 & 36 & \\
+    \midrule
+    Matrix & Muon & 75 & 64 & 27 & 59 & 55 \\
+    & SOAP & 56 & 92 & 76 & 73 & 67 \\
+    & Scion & 272 & 522 & 278 & 232 & \\
+    & Kron & 41 & 40 & 104 & 50 & \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Reproduction}
+\label{app:reproduction}
+
+The repository \url{https://github.com/marcoshernanz/circuits-fewer-neurons} holds the code, the scores of every model, and the logs of every run, and it names the public bucket with our checkpoints. Each folder under \file{experiments/} has a \file{README.md} with the plan written before its runs or its scoring, the criteria, and what was found. The scorer for the three rules, the verb form, the fact, and all measures of neurons, directions, and layers is \file{experiments/tasks/task_k50.py}. In our runs, agreement is scored by \file{pilots/public-sweeps/sweep_k50.py} and the greater-than task by \file{experiments/pilot/gt_k50.py}. \Cref{tab:rank,tab:grid,tab:length,tab:optimizers} and the loss, direction, and layer rows of \cref{tab:lr} come from \file{analyze.py} in the folders \file{measure}, \file{small}, \file{edge}, \file{public}, and \file{optimizers} of \file{experiments/}. The figures, \cref{tab:tasks-lr}, and the neuron rows of \cref{tab:lr} come from \file{paper/make_figures.py}, the numbers of \cref{sec:budget} from \file{experiments/measure/budget.py}, and the remaining numbers from \file{paper/make_numbers.py} and the READMEs. The overlap between ranking and measuring pairs comes from \file{experiments/tasks/overlap.py}.
+
+The scoring of the greater-than task differs from \cref{sec:method} in five ways. Its metric is the probability of the years after the start year minus that of the years before it, among the 100 two-digit tokens, and in the corrupted prompt, the start year ends in 01. Its neurons are counted at the last position, with 400 ranking and 192 measuring pairs, and 2\% to 4\% of the measuring pairs are also ranking pairs. Its curve is evaluated on a grid of half octaves. Its necessity is divided by the gap between the clean and the corrupted metric, as its sufficiency is, and not by the clean metric. Finally, its curve levels off below one, so we use the half-height count of \cref{sec:index}.
+
+The project trained 89 runs in all, some of which continue other runs from a saved state, and two runs at 371M were stopped when they did not train. A run at 153M takes 3.3 hours on one RTX PRO 6000 Blackwell GPU. Training and scoring on spot instances of a commercial cloud cost about 400 US dollars, and the public models took under four GPU-hours of this. Part of the scoring, of our runs and of the public models, ran on a laptop.
+
+\end{document}

@@ -1,0 +1,2 @@
+# e1: lambda 0.1, eta 2.4e-3, seed 4
+s4_wd0.1_lr2.4e-3 --seed 4 --data_seed 4 --wd 0.1 --lr 2.4e-3

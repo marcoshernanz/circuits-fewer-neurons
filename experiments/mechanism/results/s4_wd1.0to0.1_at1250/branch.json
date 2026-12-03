@@ -1,0 +1,7 @@
+{
+ "parent": "/home/ubuntu/parents/seeds/s4_wd1.0/state_step1250.pt",
+ "step": 1250,
+ "parent_wd": 1.0,
+ "wd": 0.1,
+ "int_lr_wd": 0.5962568612583556
+}

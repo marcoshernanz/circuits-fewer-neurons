@@ -1,0 +1,2 @@
+# z2: 371M parameters, lambda 0.1, eta 6e-4, seed 2
+d1152_s2_wd0.1_lr6e-4 --seed 2 --data_seed 2 --wd 0.1 --lr 6e-4 --d 1152 --layers 18 --heads 18 --kv_heads 6 --ff 3072 --micro 32 --val_batches 40 --ckpt_steps 50,500,1000,1500,2000,3000,4000,4768

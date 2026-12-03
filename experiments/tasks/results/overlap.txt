@@ -1,0 +1,8 @@
+Share of the measuring pairs that are also ranking pairs, prompt sets 0 to 3 (distinct ranking pairs in parentheses)
+dn          1.8% (1015)  2.7% (1009)  2.5% (1011)  2.3% (1012)
+gender     98.8% ( 221) 100.0% ( 223) 98.0% ( 220) 99.8% ( 223)
+bracket    34.8% ( 815) 43.2% ( 809) 34.0% ( 815) 37.1% ( 813)
+verb       29.5% ( 831) 33.4% ( 855) 35.9% ( 851) 32.8% ( 841)
+capital    43.0% ( 769) 46.5% ( 763) 45.5% ( 778) 46.9% ( 781)
+agreement  15.0% ( 942) 19.3% ( 943) 16.6% ( 928) 15.6% ( 931)
+greater     1.6% ( 392)  3.6% ( 391)  2.1% ( 394)  4.2% ( 395)

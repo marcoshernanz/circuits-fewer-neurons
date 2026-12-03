@@ -1,0 +1,43 @@
+# repo  set  size  peak learning rate  weight decay  tokens (billions)
+# set: grid (OLMo-2 learning rate x weight decay), row (more weight decays at the default learning rate), length (EvoLM),
+#      seed (the weight-decay sweeps of Han et al. at lambda = 0.1: the recipe of EvoLM at its shortest length, another run)
+sbordt/OLMo-2-1B-1x-WD0-LR02  grid  1.48B  0.0002  0  30
+sbordt/OLMo-2-1B-1x-WD0  grid  1.48B  0.0004  0  30
+sbordt/OLMo-2-1B-1x-WD0-LR08  grid  1.48B  0.0008  0  30
+sbordt/OLMo-2-1B-1x-WD0-LR16  grid  1.48B  0.0016  0  30
+sbordt/OLMo-2-1B-1x-WD0-LR32  grid  1.48B  0.0032  0  30
+sbordt/OLMo-2-1B-1x-WD01-LR02  grid  1.48B  0.0002  0.1  30
+sbordt/OLMo-2-1B-1x  grid  1.48B  0.0004  0.1  30
+sbordt/OLMo-2-1B-1x-WD01-LR08  grid  1.48B  0.0008  0.1  30
+sbordt/OLMo-2-1B-1x-WD01-LR16  grid  1.48B  0.0016  0.1  30
+sbordt/OLMo-2-1B-1x-WD01-LR32  grid  1.48B  0.0032  0.1  30
+sbordt/OLMo-2-1B-1x-WD06-LR02  grid  1.48B  0.0002  0.6  30
+sbordt/OLMo-2-1B-1x-WD06  grid  1.48B  0.0004  0.6  30
+sbordt/OLMo-2-1B-1x-WD06-LR08  grid  1.48B  0.0008  0.6  30
+sbordt/OLMo-2-1B-1x-WD06-LR16  grid  1.48B  0.0016  0.6  30
+sbordt/OLMo-2-1B-1x-WD06-LR32  grid  1.48B  0.0032  0.6  30
+sbordt/OLMo-2-1B-1x-WD1-LR02  grid  1.48B  0.0002  1  30
+sbordt/OLMo-2-1B-1x-WD1  grid  1.48B  0.0004  1  30
+sbordt/OLMo-2-1B-1x-WD1-LR08  grid  1.48B  0.0008  1  30
+sbordt/OLMo-2-1B-1x-WD1-LR16  grid  1.48B  0.0016  1  30
+sbordt/OLMo-2-1B-1x-WD1-LR32  grid  1.48B  0.0032  1  30
+sbordt/OLMo-2-1B-1x-WD02  row  1.48B  0.0004  0.2  30
+sbordt/OLMo-2-1B-1x-WD03  row  1.48B  0.0004  0.3  30
+sbordt/OLMo-2-1B-1x-WD04  row  1.48B  0.0004  0.4  30
+sbordt/OLMo-2-1B-1x-WD05  row  1.48B  0.0004  0.5  30
+sbordt/OLMo-2-1B-1x-WD07  row  1.48B  0.0004  0.7  30
+sbordt/OLMo-2-1B-1x-WD08  row  1.48B  0.0004  0.8  30
+sbordt/OLMo-2-1B-1x-WD09  row  1.48B  0.0004  0.9  30
+zhenting/evolm-0.5B-10BT  length  0.5B  0.00025  0.1  10
+zhenting/evolm-0.5B-20BT  length  0.5B  0.00025  0.1  20
+zhenting/evolm-0.5B-40BT  length  0.5B  0.00025  0.1  40
+zhenting/evolm-0.5B-80BT  length  0.5B  0.00025  0.1  80
+zhenting/evolm-0.5B-160BT  length  0.5B  0.00025  0.1  160
+zhenting/evolm-0.5B-320BT  length  0.5B  0.00025  0.1  320
+zhenting/evolm-1B-20BT  length  1B  0.0002  0.1  20
+zhenting/evolm-1B-40BT  length  1B  0.0002  0.1  40
+zhenting/evolm-1B-80BT  length  1B  0.0002  0.1  80
+zhenting/evolm-1B-160BT  length  1B  0.0002  0.1  160
+zhenting/evolm-1B-320BT  length  1B  0.0002  0.1  320
+th135/llama-0.5B-10BT-weightdecay0.1-seed42  seed  0.5B  0.00025  0.1  10
+th135/llama-1B-20BT-weightdecay0.1-seed42  seed  1B  0.0002  0.1  20

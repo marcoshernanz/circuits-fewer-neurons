@@ -1,0 +1,143 @@
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+Loading weights:   0%|          | 0/111 [00:00<?, ?it/s]Loading weights: 100%|██████████| 111/111 [00:00<00:00, 16694.79it/s]
+{"spec": "/home/ubuntu/runs/s0_wd0.1/ckpt/step4768", "k50_attr": 85.90552588054133, "k50_exact": 83.60784279014202, "overlap64": 0.734375}
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+Loading weights:   0%|          | 0/111 [00:00<?, ?it/s]Loading weights: 100%|██████████| 111/111 [00:00<00:00, 16310.53it/s]
+{"spec": "/home/ubuntu/runs/s0_wd1.0/ckpt/step4768", "k50_attr": 45.11282610772595, "k50_exact": 50.75184954253264, "overlap64": 0.671875}
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+Loading weights:   0%|          | 0/111 [00:00<?, ?it/s]Loading weights: 100%|██████████| 111/111 [00:00<00:00, 14207.13it/s]
+{"spec": "/home/ubuntu/runs/s1_wd0.1/ckpt/step3500", "k50_attr": 81.77230291672471, "k50_exact": 96.93951980881955, "overlap64": 0.609375}
+Loading weights:   0%|          | 0/111 [00:00<?, ?it/s]Loading weights: 100%|██████████| 111/111 [00:00<00:00, 14659.86it/s]
+{"spec": "/home/ubuntu/runs/s1_wd0.1/ckpt/step3750", "k50_attr": 83.34624751384247, "k50_exact": 123.62035455483829, "overlap64": 0.5625}
+Loading weights:   0%|          | 0/111 [00:00<?, ?it/s]Loading weights: 100%|██████████| 111/111 [00:00<00:00, 14782.27it/s]
+{"spec": "/home/ubuntu/runs/s1_wd0.1/ckpt/step4000", "k50_attr": 59.29411796965249, "k50_exact": 81.27901163391661, "overlap64": 0.578125}
+Loading weights:   0%|          | 0/111 [00:00<?, ?it/s]Loading weights: 100%|██████████| 111/111 [00:00<00:00, 14685.75it/s]
+{"spec": "/home/ubuntu/runs/s1_wd0.1/ckpt/step4250", "k50_attr": 68.30615968957997, "k50_exact": 99.42016786409569, "overlap64": 0.640625}
+Loading weights:   0%|          | 0/111 [00:00<?, ?it/s]Loading weights: 100%|██████████| 111/111 [00:00<00:00, 14603.30it/s]
+{"spec": "/home/ubuntu/runs/s1_wd0.1/ckpt/step4500", "k50_attr": 85.40105516438051, "k50_exact": 130.44370123371374, "overlap64": 0.59375}
+Loading weights:   0%|          | 0/111 [00:00<?, ?it/s]Loading weights: 100%|██████████| 111/111 [00:00<00:00, 14175.12it/s]
+{"spec": "/home/ubuntu/runs/s1_wd0.1/ckpt/step4768", "k50_attr": 69.03481940396887, "k50_exact": 106.48747442857616, "overlap64": 0.625}
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+Loading weights:   0%|          | 0/111 [00:00<?, ?it/s]Loading weights: 100%|██████████| 111/111 [00:00<00:00, 15165.07it/s]
+{"spec": "/home/ubuntu/runs/s1_wd1.0/ckpt/step3500", "k50_attr": 38.09510565016313, "k50_exact": 51.90343628201383, "overlap64": 0.6875}
+Loading weights:   0%|          | 0/111 [00:00<?, ?it/s]Loading weights: 100%|██████████| 111/111 [00:00<00:00, 14820.86it/s]
+{"spec": "/home/ubuntu/runs/s1_wd1.0/ckpt/step3750", "k50_attr": 30.905590628008564, "k50_exact": 45.905550376131934, "overlap64": 0.578125}
+Loading weights:   0%|          | 0/111 [00:00<?, ?it/s]Loading weights: 100%|██████████| 111/111 [00:00<00:00, 14693.17it/s]
+{"spec": "/home/ubuntu/runs/s1_wd1.0/ckpt/step4000", "k50_attr": 30.474145816151935, "k50_exact": 46.64447623855815, "overlap64": 0.671875}
+Loading weights:   0%|          | 0/111 [00:00<?, ?it/s]Loading weights: 100%|██████████| 111/111 [00:00<00:00, 14117.53it/s]
+{"spec": "/home/ubuntu/runs/s1_wd1.0/ckpt/step4250", "k50_attr": 30.034559469841483, "k50_exact": 38.13155958816591, "overlap64": 0.65625}
+Loading weights:   0%|          | 0/111 [00:00<?, ?it/s]Loading weights: 100%|██████████| 111/111 [00:00<00:00, 14068.04it/s]
+{"spec": "/home/ubuntu/runs/s1_wd1.0/ckpt/step4500", "k50_attr": 29.131484752124717, "k50_exact": 42.18809270053167, "overlap64": 0.546875}
+Loading weights:   0%|          | 0/111 [00:00<?, ?it/s]Loading weights: 100%|██████████| 111/111 [00:00<00:00, 14934.97it/s]
+{"spec": "/home/ubuntu/runs/s1_wd1.0/ckpt/step4768", "k50_attr": 24.485332409045096, "k50_exact": 31.80923610764693, "overlap64": 0.671875}
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+Loading weights:   0%|          | 0/111 [00:00<?, ?it/s]Loading weights: 100%|██████████| 111/111 [00:00<00:00, 14640.50it/s]
+{"spec": "/home/ubuntu/runs/s2_wd0.1/ckpt/step3500", "k50_attr": 66.73497312309226, "k50_exact": 70.71982282358975, "overlap64": 0.703125}
+Loading weights:   0%|          | 0/111 [00:00<?, ?it/s]Loading weights: 100%|██████████| 111/111 [00:00<00:00, 15245.02it/s]
+{"spec": "/home/ubuntu/runs/s2_wd0.1/ckpt/step3750", "k50_attr": 68.01983069763531, "k50_exact": 86.64522510419003, "overlap64": 0.71875}
+Loading weights:   0%|          | 0/111 [00:00<?, ?it/s]Loading weights: 100%|██████████| 111/111 [00:00<00:00, 15204.20it/s]
+{"spec": "/home/ubuntu/runs/s2_wd0.1/ckpt/step4000", "k50_attr": 52.23192541900512, "k50_exact": 60.43054289744078, "overlap64": 0.78125}
+Loading weights:   0%|          | 0/111 [00:00<?, ?it/s]Loading weights: 100%|██████████| 111/111 [00:00<00:00, 15002.34it/s]
+{"spec": "/home/ubuntu/runs/s2_wd0.1/ckpt/step4250", "k50_attr": 58.3509754997593, "k50_exact": 67.44738599553861, "overlap64": 0.78125}
+Loading weights:   0%|          | 0/111 [00:00<?, ?it/s]Loading weights: 100%|██████████| 111/111 [00:00<00:00, 15051.33it/s]
+{"spec": "/home/ubuntu/runs/s2_wd0.1/ckpt/step4500", "k50_attr": 61.375269430317424, "k50_exact": 75.45731901291818, "overlap64": 0.75}
+Loading weights:   0%|          | 0/111 [00:00<?, ?it/s]Loading weights: 100%|██████████| 111/111 [00:00<00:00, 15227.57it/s]
+{"spec": "/home/ubuntu/runs/s2_wd0.1/ckpt/step4768", "k50_attr": 56.4691905556892, "k50_exact": 61.71629454480172, "overlap64": 0.734375}
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+Loading weights:   0%|          | 0/111 [00:00<?, ?it/s]Loading weights: 100%|██████████| 111/111 [00:00<00:00, 15188.82it/s]
+{"spec": "/home/ubuntu/runs/s2_wd1.0/ckpt/step3500", "k50_attr": 96.6313879840168, "k50_exact": 276.68749687462645, "overlap64": 0.546875}
+Loading weights:   0%|          | 0/111 [00:00<?, ?it/s]Loading weights: 100%|██████████| 111/111 [00:00<00:00, 15136.48it/s]
+{"spec": "/home/ubuntu/runs/s2_wd1.0/ckpt/step3750", "k50_attr": 130.4436092518006, "k50_exact": 229.53212895412202, "overlap64": 0.40625}
+Loading weights:   0%|          | 0/111 [00:00<?, ?it/s]Loading weights: 100%|██████████| 111/111 [00:00<00:00, 15023.16it/s]
+{"spec": "/home/ubuntu/runs/s2_wd1.0/ckpt/step4000", "k50_attr": 116.13709350875891, "k50_exact": 288.60926215070015, "overlap64": 0.4375}
+Loading weights:   0%|          | 0/111 [00:00<?, ?it/s]Loading weights: 100%|██████████| 111/111 [00:00<00:00, 15393.21it/s]
+{"spec": "/home/ubuntu/runs/s2_wd1.0/ckpt/step4250", "k50_attr": 110.44372372279197, "k50_exact": 447.6223187260504, "overlap64": 0.375}
+Loading weights:   0%|          | 0/111 [00:00<?, ?it/s]Loading weights: 100%|██████████| 111/111 [00:00<00:00, 14783.68it/s]
+{"spec": "/home/ubuntu/runs/s2_wd1.0/ckpt/step4500", "k50_attr": 95.40203683295829, "k50_exact": 157.12832508754494, "overlap64": 0.4375}
+Loading weights:   0%|          | 0/111 [00:00<?, ?it/s]Loading weights: 100%|██████████| 111/111 [00:00<00:00, 15308.69it/s]
+{"spec": "/home/ubuntu/runs/s2_wd1.0/ckpt/step4768", "k50_attr": 47.028569381206715, "k50_exact": 170.05293225416736, "overlap64": 0.46875}
+finished Sun Nov 8 13:30:25 UTC 2026
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+Loading weights:   0%|          | 0/111 [00:00<?, ?it/s]Loading weights: 100%|██████████| 111/111 [00:00<00:00, 14949.83it/s]
+{"spec": "/home/ubuntu/runs/s3_wd0.1/ckpt/step3500", "k50_attr": 89.92077371684509, "k50_exact": 102.12971993711433, "overlap64": 0.75}
+Loading weights:   0%|          | 0/111 [00:00<?, ?it/s]Loading weights: 100%|██████████| 111/111 [00:00<00:00, 14327.37it/s]
+{"spec": "/home/ubuntu/runs/s3_wd0.1/ckpt/step3750", "k50_attr": 82.86474881966458, "k50_exact": 90.17977019987194, "overlap64": 0.78125}
+Loading weights:   0%|          | 0/111 [00:00<?, ?it/s]Loading weights: 100%|██████████| 111/111 [00:00<00:00, 14181.60it/s]
+{"spec": "/home/ubuntu/runs/s3_wd0.1/ckpt/step4000", "k50_attr": 72.09123196760126, "k50_exact": 77.53115113362905, "overlap64": 0.796875}
+Loading weights:   0%|          | 0/111 [00:00<?, ?it/s]Loading weights: 100%|██████████| 111/111 [00:00<00:00, 14773.83it/s]
+{"spec": "/home/ubuntu/runs/s3_wd0.1/ckpt/step4250", "k50_attr": 76.14191709677607, "k50_exact": 63.842188850073896, "overlap64": 0.703125}
+Loading weights:   0%|          | 0/111 [00:00<?, ?it/s]Loading weights: 100%|██████████| 111/111 [00:00<00:00, 12170.75it/s]
+{"spec": "/home/ubuntu/runs/s3_wd0.1/ckpt/step4500", "k50_attr": 69.03095371998873, "k50_exact": 66.73684811121464, "overlap64": 0.75}
+Loading weights:   0%|          | 0/111 [00:00<?, ?it/s]Loading weights: 100%|██████████| 111/111 [00:00<00:00, 14509.09it/s]
+{"spec": "/home/ubuntu/runs/s3_wd0.1/ckpt/step4768", "k50_attr": 70.37978078760247, "k50_exact": 65.93180383446122, "overlap64": 0.75}
+finished Sun Nov 8 16:09:08 UTC 2026
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+Loading weights:   0%|          | 0/111 [00:00<?, ?it/s]Loading weights: 100%|██████████| 111/111 [00:00<00:00, 15918.48it/s]
+{"spec": "/home/ubuntu/runs/s3_wd1.0/ckpt/step3500", "k50_attr": 29.266061752338825, "k50_exact": 29.54366511884167, "overlap64": 0.65625}
+Loading weights:   0%|          | 0/111 [00:00<?, ?it/s]Loading weights: 100%|██████████| 111/111 [00:00<00:00, 14382.25it/s]
+{"spec": "/home/ubuntu/runs/s3_wd1.0/ckpt/step3750", "k50_attr": 34.1045143777562, "k50_exact": 46.99382044676936, "overlap64": 0.578125}
+Loading weights:   0%|          | 0/111 [00:00<?, ?it/s]Loading weights: 100%|██████████| 111/111 [00:00<00:00, 14394.25it/s]
+{"spec": "/home/ubuntu/runs/s3_wd1.0/ckpt/step4000", "k50_attr": 30.29692652005204, "k50_exact": 35.912540087985434, "overlap64": 0.625}
+Loading weights:   0%|          | 0/111 [00:00<?, ?it/s]Loading weights: 100%|██████████| 111/111 [00:00<00:00, 14889.12it/s]
+{"spec": "/home/ubuntu/runs/s3_wd1.0/ckpt/step4250", "k50_attr": 24.182576570476133, "k50_exact": 25.524863464366756, "overlap64": 0.671875}
+Loading weights:   0%|          | 0/111 [00:00<?, ?it/s]Loading weights: 100%|██████████| 111/111 [00:00<00:00, 13591.23it/s]
+{"spec": "/home/ubuntu/runs/s3_wd1.0/ckpt/step4500", "k50_attr": 25.66329935291992, "k50_exact": 33.82802937431134, "overlap64": 0.65625}
+Loading weights:   0%|          | 0/111 [00:00<?, ?it/s]Loading weights: 100%|██████████| 111/111 [00:00<00:00, 14809.55it/s]
+{"spec": "/home/ubuntu/runs/s3_wd1.0/ckpt/step4768", "k50_attr": 22.042791289725063, "k50_exact": 23.777052806316952, "overlap64": 0.640625}
+finished Sun Nov 8 19:29:43 UTC 2026
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+Loading weights:   0%|          | 0/111 [00:00<?, ?it/s]Loading weights: 100%|██████████| 111/111 [00:00<00:00, 15660.92it/s]
+{"spec": "/home/ubuntu/runs/s4_wd0.1/ckpt/step3500", "k50_attr": 81.65348962053928, "k50_exact": 122.85045622463876, "overlap64": 0.53125}
+Loading weights:   0%|          | 0/111 [00:00<?, ?it/s]Loading weights: 100%|██████████| 111/111 [00:00<00:00, 14379.58it/s]
+{"spec": "/home/ubuntu/runs/s4_wd0.1/ckpt/step3750", "k50_attr": 68.72336038060534, "k50_exact": 95.09174418511583, "overlap64": 0.546875}
+Loading weights:   0%|          | 0/111 [00:00<?, ?it/s]Loading weights: 100%|██████████| 111/111 [00:00<00:00, 15476.11it/s]
+{"spec": "/home/ubuntu/runs/s4_wd0.1/ckpt/step4000", "k50_attr": 64.3629537341154, "k50_exact": 108.6871095190542, "overlap64": 0.5625}
+Loading weights:   0%|          | 0/111 [00:00<?, ?it/s]Loading weights: 100%|██████████| 111/111 [00:00<00:00, 14835.03it/s]
+{"spec": "/home/ubuntu/runs/s4_wd0.1/ckpt/step4250", "k50_attr": 58.285437345605665, "k50_exact": 83.20132418364253, "overlap64": 0.484375}
+Loading weights:   0%|          | 0/111 [00:00<?, ?it/s]Loading weights: 100%|██████████| 111/111 [00:00<00:00, 14676.03it/s]
+{"spec": "/home/ubuntu/runs/s4_wd0.1/ckpt/step4500", "k50_attr": 58.57478338120309, "k50_exact": 102.66210970455836, "overlap64": 0.5}
+Loading weights:   0%|          | 0/111 [00:00<?, ?it/s]Loading weights: 100%|██████████| 111/111 [00:00<00:00, 14448.75it/s]
+{"spec": "/home/ubuntu/runs/s4_wd0.1/ckpt/step4768", "k50_attr": 57.65881998593147, "k50_exact": 105.55658369778978, "overlap64": 0.5625}
+finished Sun Nov 8 22:45:14 UTC 2026
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+Loading weights:   0%|          | 0/111 [00:00<?, ?it/s]Loading weights: 100%|██████████| 111/111 [00:00<00:00, 16015.95it/s]
+{"spec": "/home/ubuntu/runs/s4_wd1.0/ckpt/step3500", "k50_attr": 12.98770481005536, "k50_exact": 18.654846858248714, "overlap64": 0.578125}
+Loading weights:   0%|          | 0/111 [00:00<?, ?it/s]Loading weights: 100%|██████████| 111/111 [00:00<00:00, 15554.18it/s]
+{"spec": "/home/ubuntu/runs/s4_wd1.0/ckpt/step3750", "k50_attr": 12.791127635556977, "k50_exact": 16.749541823720488, "overlap64": 0.578125}
+Loading weights:   0%|          | 0/111 [00:00<?, ?it/s]Loading weights: 100%|██████████| 111/111 [00:00<00:00, 14923.00it/s]
+{"spec": "/home/ubuntu/runs/s4_wd1.0/ckpt/step4000", "k50_attr": 11.476981241033156, "k50_exact": 15.092602460474502, "overlap64": 0.640625}
+Loading weights:   0%|          | 0/111 [00:00<?, ?it/s]Loading weights: 100%|██████████| 111/111 [00:00<00:00, 15282.05it/s]
+{"spec": "/home/ubuntu/runs/s4_wd1.0/ckpt/step4250", "k50_attr": 12.00005998285515, "k50_exact": 14.762181984580353, "overlap64": 0.625}
+Loading weights:   0%|          | 0/111 [00:00<?, ?it/s]Loading weights: 100%|██████████| 111/111 [00:00<00:00, 13942.91it/s]
+{"spec": "/home/ubuntu/runs/s4_wd1.0/ckpt/step4500", "k50_attr": 11.665885898138981, "k50_exact": 13.564844338739364, "overlap64": 0.609375}
+Loading weights:   0%|          | 0/111 [00:00<?, ?it/s]Loading weights: 100%|██████████| 111/111 [00:00<00:00, 15500.84it/s]
+{"spec": "/home/ubuntu/runs/s4_wd1.0/ckpt/step4768", "k50_attr": 10.641175766769507, "k50_exact": 10.559377281162591, "overlap64": 0.671875}
+finished Mon Nov 9 02:05:35 UTC 2026
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+Loading weights:   0%|          | 0/111 [00:00<?, ?it/s]Loading weights: 100%|██████████| 111/111 [00:00<00:00, 15906.51it/s]
+{"spec": "/home/ubuntu/runs/s5_wd0.1/ckpt/step3500", "k50_attr": 75.37989213852423, "k50_exact": 88.60615319459959, "overlap64": 0.578125}
+Loading weights:   0%|          | 0/111 [00:00<?, ?it/s]Loading weights: 100%|██████████| 111/111 [00:00<00:00, 14973.39it/s]
+{"spec": "/home/ubuntu/runs/s5_wd0.1/ckpt/step3750", "k50_attr": 74.8537866181493, "k50_exact": 86.96675436336581, "overlap64": 0.640625}
+Loading weights:   0%|          | 0/111 [00:00<?, ?it/s]Loading weights: 100%|██████████| 111/111 [00:00<00:00, 15682.55it/s]
+{"spec": "/home/ubuntu/runs/s5_wd0.1/ckpt/step4000", "k50_attr": 76.8341136045517, "k50_exact": 90.21004957238526, "overlap64": 0.625}
+Loading weights:   0%|          | 0/111 [00:00<?, ?it/s]Loading weights: 100%|██████████| 111/111 [00:00<00:00, 15085.47it/s]
+{"spec": "/home/ubuntu/runs/s5_wd0.1/ckpt/step4250", "k50_attr": 73.08599060643994, "k50_exact": 89.8159696434462, "overlap64": 0.703125}
+Loading weights:   0%|          | 0/111 [00:00<?, ?it/s]Loading weights: 100%|██████████| 111/111 [00:00<00:00, 14707.09it/s]
+{"spec": "/home/ubuntu/runs/s5_wd0.1/ckpt/step4500", "k50_attr": 73.91396983214429, "k50_exact": 118.744543828932, "overlap64": 0.640625}
+Loading weights:   0%|          | 0/111 [00:00<?, ?it/s]Loading weights: 100%|██████████| 111/111 [00:00<00:00, 14973.39it/s]
+{"spec": "/home/ubuntu/runs/s5_wd0.1/ckpt/step4768", "k50_attr": 77.12890666903675, "k50_exact": 92.06256906289669, "overlap64": 0.625}
+finished Mon Nov 9 05:21:24 UTC 2026
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+Loading weights:   0%|          | 0/111 [00:00<?, ?it/s]Loading weights: 100%|██████████| 111/111 [00:00<00:00, 15300.13it/s]
+{"spec": "/home/ubuntu/runs/s5_wd1.0/ckpt/step3500", "k50_attr": 32.77585871021725, "k50_exact": 46.06625866300996, "overlap64": 0.671875}
+Loading weights:   0%|          | 0/111 [00:00<?, ?it/s]Loading weights: 100%|██████████| 111/111 [00:00<00:00, 15011.53it/s]
+{"spec": "/home/ubuntu/runs/s5_wd1.0/ckpt/step3750", "k50_attr": 31.13942521015554, "k50_exact": 44.11286439629833, "overlap64": 0.515625}
+Loading weights:   0%|          | 0/111 [00:00<?, ?it/s]Loading weights: 100%|██████████| 111/111 [00:00<00:00, 14950.79it/s]
+{"spec": "/home/ubuntu/runs/s5_wd1.0/ckpt/step4000", "k50_attr": 24.509068878564122, "k50_exact": 39.739693219493354, "overlap64": 0.5}
+Loading weights:   0%|          | 0/111 [00:00<?, ?it/s]Loading weights: 100%|██████████| 111/111 [00:00<00:00, 14941.20it/s]
+{"spec": "/home/ubuntu/runs/s5_wd1.0/ckpt/step4250", "k50_attr": 24.144372849244238, "k50_exact": 40.233192869829736, "overlap64": 0.5625}
+Loading weights:   0%|          | 0/111 [00:00<?, ?it/s]Loading weights: 100%|██████████| 111/111 [00:00<00:00, 14317.67it/s]
+{"spec": "/home/ubuntu/runs/s5_wd1.0/ckpt/step4500", "k50_attr": 27.50072724558332, "k50_exact": 54.75056326319685, "overlap64": 0.515625}
+Loading weights:   0%|          | 0/111 [00:00<?, ?it/s]Loading weights: 100%|██████████| 111/111 [00:00<00:00, 15624.13it/s]
+{"spec": "/home/ubuntu/runs/s5_wd1.0/ckpt/step4768", "k50_attr": 24.903189525558385, "k50_exact": 49.37929731792778, "overlap64": 0.546875}
+finished Mon Nov 9 08:30:59 UTC 2026
