@@ -1,5 +1,5 @@
 # Writes references.bib: the arXiv entries from the arXiv API (title, authors, first date, latest version), the rest by hand.
-# Seven titles are recapitalized (CASE). An entry with a venue is printed as "Title. In Venue, year. arXiv:id" with the venue's year,
+# Thirteen titles are recapitalized (CASE). An entry with a venue is printed as "Title. In Venue, year. arXiv:id" with the venue's year,
 # and one without as "Title. arXiv:id, year" with the year of its first arXiv version.
 # Usage (repo root): python paper/make_bib.py
 import datetime, os, re, time, urllib.request, xml.etree.ElementTree as ET
@@ -37,7 +37,7 @@ ARXIV = {  # key: (arXiv id, venue as stated on the venue page or the arXiv comm
 }
 HAND = r'''
 @misc{radford2019language,
-  title   = {{Language Models are Unsupervised Multitask Learners}},
+  title   = {{Language Models Are Unsupervised Multitask Learners}},
   author  = {Radford, Alec and Wu, Jeffrey and Child, Rewon and Luan, David and Amodei, Dario and Sutskever, Ilya},
   howpublished = {OpenAI technical report},
   year    = {2019},
@@ -54,7 +54,7 @@ HAND = r'''
 }
 
 @misc{anon2026optimizer,
-  title   = {{The Optimizer is an Uncontrolled Variable in Sparse Autoencoder Evaluation}},
+  title   = {{The Optimizer Is an Uncontrolled Variable in Sparse Autoencoder Evaluation}},
   author  = {Anonymous},
   howpublished = {Submission to ICLR 2027},
   year    = {2026},
@@ -84,14 +84,20 @@ NAMES = {'Loubna Ben allal': 'Ben Allal, Loubna', 'Leandro Von Werra': 'von Werr
          'Max Muller-Eberstein': r'M{\"u}ller-Eberstein, Max',  # as at ICLR 2025
          'Maxime Méloux': r"M{\'e}loux, Maxime"}  # written so that it sorts as Meloux
 JOURNALS = ('TMLR', 'TACL', 'Neurocomputing')  # venues printed as journals; the others are printed as proceedings
-CASE = {  # titles that arXiv has in sentence case or with every word capitalized, set like the rest of the list
+CASE = {  # titles whose capitalization on arXiv differs from the rest of the list, set like the rest
     'devarda2026axes': 'Partially Canonical Axes in Large Language Model Representations',
     'gao2026weightsparse': 'Weight-Sparse Transformers Have Interpretable Circuits',
     'hanna2023greater': 'How Does GPT-2 Compute Greater-Than?: Interpreting Mathematical Abilities in a Pre-Trained Language Model',
     'kramar2024atp': 'AtP*: An Efficient and Scalable Method for Localizing LLM Behaviour to Components',
     'nanda2023progress': 'Progress Measures for Grokking via Mechanistic Interpretability',
     'varma2023grokking': 'Explaining Grokking Through Circuit Efficiency',
-    'sager2026grokking': 'Grokking Can Be Steered: Selecting Desirable Solutions by Choice of Learning Rule'}
+    'sager2026grokking': 'Grokking Can Be Steered: Selecting Desirable Solutions by Choice of Learning Rule',
+    'shilov2026communities': 'Large-Scale Neuron Community Discovery Reveals Neuron-Sparse Behaviors in Language Models',
+    'zhang2022opt': 'OPT: Open Pre-Trained Transformer Language Models',
+    'vanderwal2025polypythias': 'PolyPythias: Stability and Outliers Across Fifty Language Model Pre-Training Runs',
+    'kim2025entropy': 'Knowledge Entropy Decay During Language Model Pretraining Hinders New Knowledge Acquisition',
+    'makelov2024illusion': 'Is This the Subspace You Are Looking For? An Interpretability Illusion for Subspace Activation Patching',
+    'voita2024neurons': 'Neurons in Large Language Models: Dead, N-Gram, Positional'}
 ids = [v[0] for v in ARXIV.values()]
 got = {}
 for i in range(0, len(ids), 25):
