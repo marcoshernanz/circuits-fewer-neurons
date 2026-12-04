@@ -1,6 +1,6 @@
 # Language Model Circuits Use Fewer Neurons at Higher Learning Rates
 
-Code, stored scores and logs, and LaTeX source for the paper [`paper.pdf`](paper.pdf) (Marcos Hernanz, 2026).
+Code, stored scores and logs, and LaTeX source for the paper [`paper.pdf`](paper.pdf) (Marcos Hernanz, 2026), [arXiv:2612.05505](https://arxiv.org/abs/2612.05505).
 
 We train 35 Llama-style language models at three sizes, from 90M to 371M parameters, which differ within a size only in the peak learning rate and the seed. For three grammatical rules, we count the fewest attribution-ranked MLP neurons, at the token that decides the rule, that are both necessary and sufficient for half of the behavior. This count falls roughly in inverse proportion to the learning rate: at 153M parameters, a 16-fold rise in the learning rate cuts it 25-fold, from an average of 154 neurons per rule to 6. At 153M parameters, the number of residual-stream directions that the same rules need stays near three at every learning rate. We also score 88 public models that vary the weight decay, the training length, and the optimizer. The practical point is that a neuron count compared across models reflects the training recipe as well as the behavior.
 
@@ -146,11 +146,13 @@ Each run's own arguments are in the job lists under `experiments/*/jobs/`, and t
 
 ```bibtex
 @misc{hernanz2026circuits,
-  title  = {Language Model Circuits Use Fewer Neurons at Higher Learning Rates},
-  author = {Hernanz, Marcos},
-  year   = {2026},
-  note   = {Technical report},
-  url    = {https://github.com/marcoshernanz/circuits-fewer-neurons}
+  title         = {Language Model Circuits Use Fewer Neurons at Higher Learning Rates},
+  author        = {Hernanz, Marcos},
+  year          = {2026},
+  eprint        = {2612.05505},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.LG},
+  url           = {https://arxiv.org/abs/2612.05505}
 }
 ```
 
